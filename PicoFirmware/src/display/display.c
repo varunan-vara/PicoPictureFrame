@@ -114,6 +114,9 @@ static inline void dma_send(const void *src, size_t bytes) {
 }
 
 void display_blit(const canvas_t *c, int scale) {
+    // linebuf only holds two screen rows, a bigger canvas would write past its end
+    if ((scale != 1 && scale != 2) || c->w * scale > LCD_WIDTH || c->h * scale > LCD_HEIGHT) return;
+
     lcd_set_window(0, 0, c->w * scale - 1, c->h * scale - 1);
     gpio_put(PIN_DC, 1);
     gpio_put(PIN_CS, 0);

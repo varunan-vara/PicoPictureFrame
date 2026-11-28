@@ -241,8 +241,8 @@ def main():
 
     if not args.input.is_file():
         sys.exit(f"error: {args.input} is not a file")
-    img = Image.open(args.input)
-    img.load()
+    # RGBA, because Pillow scales palette ("P") images with nearest-neighbour whatever the filter
+    img = Image.open(args.input).convert("RGBA")
 
     if args.auto:
         box = centered_box(img.width, img.height, args.size[0] / args.size[1])

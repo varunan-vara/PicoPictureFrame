@@ -11,3 +11,9 @@ simulator = ["pygame"]
 # (the picker in resize_png_to_screen.py also needs tkinter, which is part of Python, not pip:
 # on Homebrew Python install it with `brew install python-tk`)
 tools = ["pillow"]
+# tests/ checks the asset scripts, so it needs the tools group too:
+# pip install --group tools --group test, then run `pytest`
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

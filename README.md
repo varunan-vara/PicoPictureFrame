@@ -1,4 +1,4 @@
-# PicoPictureFrame
+# PicoPictureFrame (WIP)
 
 This project is my attempt to build a small handheld device around the Raspberry Pi Pico 2 W. It started out as a picture frame (hence the name), but it has since turned into something completely different: a pocket sized device with a touchscreen, buttons, a joystick and a speaker, all for under $50.
 
@@ -49,25 +49,3 @@ PicoPictureFrame/
 4. Build the project, then hold **BOOTSEL** while plugging in the Pico and flash the generated `.uf2` file onto it.
 
 Plug the Waveshare screen onto the Pico, flash the `.uf2` and open the USB serial port to see the numbers printed.
-
-## Display test
-
-`main.c` is currently a display test. It loops between two screens:
-
-- A full resolution (320x240) menu, which also shows the results of the last run
-- A game like scene rendered at 160x120 and scaled up 2x on the way to the screen, with a scrolling background, bouncing sprites and an FPS counter
-
-The red 1px borders let you check that nothing is cropped and that the 2x scaling is working. Note that the screen still has to be sent all 320x240 pixels every frame, so the SPI speed (`LCD_SPI_BAUD` in `display.c`) sets the maximum frame rate. The lower resolution saves RAM and rendering time, not bandwidth.
-
-The display code is based on Waveshare's demo for the screen (pins, init sequence and fonts), rewritten to use DMA.
-
-## Status
-
-The old code (an ILI9341 driver written for a different display) has been scrapped. Everything is being rebuilt around the new parts.
-
-- [x] New project skeleton for the Pico 2 W
-- [x] Screen output (test written, needs checking on real hardware)
-- [ ] Touch input
-- [ ] Buttons, switch and joystick
-- [ ] Audio
-- [ ] Case design

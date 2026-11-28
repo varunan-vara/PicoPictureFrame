@@ -18,7 +18,7 @@ This project is my attempt to build a small handheld device around the Raspberry
 | Adafruit Mono 2.5W Class D Audio Amplifier (PAM8302A) | Drives the speaker | *TBD* |
 | Speaker (PiShop SKU 172) | Sound | *TBD* |
 | Buttons | Controls | *TBD* |
-| Switch | Power / mute | *TBD* |
+| Switch | Soft power switch (the firmware saves, then goes to standby) | *TBD* |
 | Joystick | Analog input | *TBD* |
 | **Total** | | *TBD / $50* |
 
@@ -26,8 +26,9 @@ This project is my attempt to build a small handheld device around the Raspberry
 
 ```
 PicoPictureFrame/
-├── MenuFirmware/        Menu firmware (C, Pico SDK)
-│   ├── src/
+├── PicoFirmware/        Pico firmware (C, Pico SDK)
+│   ├── include/         Headers, one folder per module (display/, input/), included as "display/canvas.h"
+│   ├── src/             Sources, same module folders as include/
 │   │   ├── main.c
 │   │   ├── display/     Screen driver, canvas (software framebuffer) and fonts
 │   │   ├── input/       Buttons, switch and joystick
@@ -43,8 +44,8 @@ PicoPictureFrame/
 ## Environment Setup
 
 1. Install the [Raspberry Pi Pico VS Code extension](https://marketplace.visualstudio.com/items?itemName=raspberry-pi.raspberry-pi-pico). It downloads the Pico SDK (2.2.0), the toolchain, CMake and Ninja for you.
-2. Open the repository in VS Code and import the `MenuFirmware` folder as a Pico project.
-3. The board is set to `pico2_w` in `MenuFirmware/CMakeLists.txt`. Leave it as is.
+2. Open the repository in VS Code and import the `PicoFirmware` folder as a Pico project.
+3. The board is set to `pico2_w` in `PicoFirmware/CMakeLists.txt`. Leave it as is.
 4. Build the project, then hold **BOOTSEL** while plugging in the Pico and flash the generated `.uf2` file onto it.
 
 Plug the Waveshare screen onto the Pico, flash the `.uf2` and open the USB serial port to see the numbers printed.

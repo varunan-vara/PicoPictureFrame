@@ -116,7 +116,6 @@ static results_t run_game(void) {
         draw_game(sprites, frame++, shown_fps);
         display_blit(&game, 2);
         frames_in_window++;
-        input_hw_debug_print();
 
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_report >= 500) {

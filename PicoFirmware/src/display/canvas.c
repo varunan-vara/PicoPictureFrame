@@ -22,10 +22,29 @@ void canvas_rect_outline(canvas_t *c, int x, int y, int w, int h, uint16_t color
 void canvas_text(canvas_t *c, int x, int y, const char *s, const sFONT *font,
                  int scale, uint16_t fg, int32_t bg) {
     int row_bytes = (font->Width + 7) / 8;
+    // Fast path: at scale 1 write pixels directly, clipping once per glyph
+    // instead of calling canvas_fill_rect for every font pixel
+    bool direct = scale == 1;
 
     for (; *s; s++, x += font->Width * scale) {
         if (*s < ' ' || *s > '~') continue;
         const uint8_t *glyph = &font->table[(*s - ' ') * font->Height * row_bytes];
+
+        if (direct) {
+            if (x >= c->w || x + font->Width <= 0) continue;
+            int col0 = x < 0 ? -x : 0;
+            int col1 = x + font->Width > c->w ? c->w - x : font->Width;
+            for (int row = 0; row < font->Height; row++) {
+                int py = y + row;
+                if (py < 0 || py >= c->h) continue;
+                uint16_t *dst = &c->px[py * c->w + x];
+                for (int col = col0; col < col1; col++) {
+                    if (glyph[row * row_bytes + col / 8] & (0x80 >> (col % 8))) dst[col] = fg;
+                    else if (bg != CANVAS_NO_BG) dst[col] = (uint16_t)bg;
+                }
+            }
+            continue;
+        }
 
         for (int row = 0; row < font->Height; row++) {
             for (int col = 0; col < font->Width; col++) {

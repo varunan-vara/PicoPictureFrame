@@ -54,7 +54,7 @@ pico_enable_stdio_usb(PicoFirmware 1)
 
 # Add the standard library to the build
 target_link_libraries(PicoFirmware
-        pico_stdlib pico_cyw43_arch_none hardware_spi hardware_dma hardware_gpio hardware_adc hardware_pwm)
+        pico_stdlib hardware_spi hardware_dma hardware_gpio hardware_adc)
 
 # Add the standard include files to the build
 target_include_directories(PicoFirmware PRIVATE

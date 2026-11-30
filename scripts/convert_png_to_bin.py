@@ -36,8 +36,8 @@ def rgb565(r: int, g: int, b: int) -> int:
     return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
 
 
-def convert(png_path: str, out_path: str, big_endian: bool) -> list:
-    """Given a png bath, uses rgb565(...) to create a binary file of the rgb values"""
+def convert(png_path: Path, out_path: Path, big_endian: bool) -> tuple[int, int, int]:
+    """Given a png path, uses rgb565(...) to create a binary file of the rgb values"""
     img = Image.open(png_path).convert("RGBA")
     width, height = img.size
     pixel_order = ">H" if big_endian else "<H"
@@ -72,7 +72,8 @@ def convert_folder(folder: Path, out_dir: Path, big_endian: bool) -> int:
     """Converts every png in folder to a .bin in out_dir, returns how many were converted"""
     pngs = sorted(folder.glob("*.png"))
     if not pngs:
-        sys.exit(f"error: no .png files in {folder}")
+        print(f"warning: no .png files in {folder}, skipped")
+        return 0
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -95,7 +96,8 @@ def main():
     if not args.folder.is_dir():
         sys.exit(f"error: {args.folder} is not a folder")
 
-    convert_folder(args.folder, args.out or default_out_dir(args.folder), not args.little_endian)
+    if not convert_folder(args.folder, args.out or default_out_dir(args.folder), not args.little_endian):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

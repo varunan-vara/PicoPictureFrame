@@ -31,7 +31,8 @@ def build_app(app_dir: Path, big_endian: bool, sd_dir: Path | None) -> None:
 
     if sd_dir is not None:
         dest = sd_dir / app_dir.name
-        shutil.copytree(assets_dir, dest, dirs_exist_ok=True)
+        shutil.rmtree(dest, ignore_errors=True)  # so renamed or removed images don't linger on the card
+        shutil.copytree(assets_dir, dest)
         print(f"copied {assets_dir} -> {dest}")
 
 

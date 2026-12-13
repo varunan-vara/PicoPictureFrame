@@ -84,7 +84,7 @@ The Menu button (GP4) opens the same menu from anywhere, in either mode.
 
 If the app is hung, the instruction-count hook interrupts it first, and `quit()` is skipped, so a save that wasn't already made is lost. An atomic `storage.save` leaves the previous save intact.
 
-**Where the menu code lives.** The overlay is engine code (C to begin with). It has to run while the app's Lua state is suspended, so it can't be part of that state. If it moves to Lua later (see `lua.md`, section 1), it needs its own small Lua state and heap budget.
+**Where the menu code lives.** The menu is Lua, like the launcher (rule in `lua.md`, section 1: C is only for low-level hardware interaction). The C engine only latches the Menu button, pauses the app and hands control to the menu script. The overlay has to run while the app's Lua state is suspended, so it can't be part of that state: it runs in its own small Lua state with its own heap budget, separate from the app's. The menu's draw and input calls use the same API as games.
 
 ## 5 - What an app declares
 

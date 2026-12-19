@@ -2,6 +2,7 @@
 #include "pico/stdlib.h"
 #include "hardware/adc.h"
 #include "hardware/gpio.h"
+#include "input/input.h"
 #include "input/input_hw.h"
 
 // Pins, from doc/Specification and Design.md section 3.1
@@ -20,6 +21,7 @@
 #define OVERSAMPLE 8
 
 #define DEBUG_PRINT_MS 100
+#define CENTER_SAMPLES 16
 
 void input_hw_init(void) {
     const uint buttons[] = { PIN_BTN_A, PIN_BTN_B, PIN_BTN_MENU, PIN_JOY_SW, PIN_PWR_SWITCH };
@@ -56,6 +58,27 @@ static uint16_t read_axis(uint channel) {
 void input_hw_read_adc(uint16_t *x, uint16_t *y) {
     *x = read_axis(ADC_CH_X);
     *y = read_axis(ADC_CH_Y);
+}
+
+void input_init(void) {
+    input_hw_init();
+    sleep_ms(10);                     // let the pull-ups and the stick voltage settle
+    uint32_t sum_x = 0, sum_y = 0;
+    for (int i = 0; i < CENTER_SAMPLES; i++) {
+        uint16_t x, y;
+        input_hw_read_adc(&x, &y);
+        sum_x += x;
+        sum_y += y;
+    }
+    input_reset(sum_x / CENTER_SAMPLES, sum_y / CENTER_SAMPLES);
+}
+
+void input_update(void) {
+    input_raw_t raw;
+    raw.buttons = input_hw_read_buttons();
+    input_hw_read_adc(&raw.adc_x, &raw.adc_y);
+    raw.ms = to_ms_since_boot(get_absolute_time());
+    input_step(&raw);
 }
 
 void input_hw_debug_print(void) {

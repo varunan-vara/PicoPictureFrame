@@ -42,6 +42,7 @@ add_executable(PicoFirmware
         src/display/font/font8.c
         src/display/font/font16.c
         src/display/font/font5x7.c
+        src/input/input.c
         src/input/input_hw.c
 )
 

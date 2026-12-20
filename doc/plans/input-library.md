@@ -1,6 +1,6 @@
 # Plan: input library (buttons and joystick)
 
-Status: draft, waiting on the decisions in section 5.
+Status: the C library is built, using the defaults in section 5. Not yet tried on the board. The Python mirror and the Lua binding are not built.
 
 How to divide the work between people or agents is in [input-library-tasks.md](input-library-tasks.md).
 
@@ -39,6 +39,7 @@ typedef enum { BTN_A, BTN_B, BTN_MENU, BTN_JOY_SW,
                BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT, BTN_COUNT } button_t;
 
 void  input_init(void);           // sets up pins, calibrates the stick centre
+void  input_reset(uint16_t center_x, uint16_t center_y);  // logic layer only, clears all state
 void  input_update(void);         // once per frame: sample, then step the logic
 void  input_step(const input_raw_t *raw);   // logic layer only, used by tests and input_update()
 bool  input_pressed(button_t b);  // true only on the frame it went down

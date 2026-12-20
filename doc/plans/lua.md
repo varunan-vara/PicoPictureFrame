@@ -17,7 +17,9 @@ Language split:
 
 The scripts stay in Python on purpose. Lua's standard library has no image decoding, folder listing or argument parsing, so a Lua version of `convert_png_to_bin.py` needs its own PNG decoder (a trial one was longer by itself than the whole 102 line Python script) plus shell calls for `ls` and `mkdir`. Lua is for the code that runs inside the engine, not for tooling.
 
-The firmware folder is called `PicoFirmware`, not after the menu, because it will hold more than games. Over time, other logic that isn't timing-critical (the menu, settings screens, the user-facing side of the power-off flow) can move into Lua for legibility, using the same API. Drivers, the display pipeline, input sampling, audio and anything with a hard deadline stay in C.
+**Rule: C is only for low-level hardware interaction.** Everything the user sees or navigates is Lua, using the same API as games: the launcher and main menu, the global menu overlay (Resume, Main menu), settings screens, and the user-facing side of the power-off flow. C holds only what talks to hardware or has a hard deadline: drivers, the display pipeline, input sampling (including latching the Menu button), audio, SD and storage access, and the per-pixel engine functions Lua calls. New menu or UI features are written in Lua. If one needs something the API lacks, add a small C function to the API rather than writing the feature in C.
+
+The firmware folder is called `PicoFirmware`, not after the menu, because it will hold more than games.
 
 ## 2 - Architecture
 

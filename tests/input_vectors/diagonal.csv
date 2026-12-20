@@ -1,0 +1,3 @@
+# Full deflection reaches 1.0 and a diagonal gives two directions
+0,0,4095,4095,0x90,0x90,0,0,0,1,1
+33,0,0,0,0x60,0x60,0x90,0,0,-1,-1

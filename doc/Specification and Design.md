@@ -190,8 +190,8 @@ GP23, GP24, GP25 and GP29 are used internally by the Pico 2 W's wireless chip an
 
 Status: planned. Writing games in Lua depends on the spike in [plans/lua.md](plans/lua.md). Until that passes, C is the fallback for game code.
 
-- **Engine (firmware):** C11 with the Raspberry Pi Pico SDK 2.2.0, built for the `pico2_w` board (RP2350). Covers the display driver, canvas, input, audio and asset loading.
-- **Games and menu:** Lua 5.4, built with 32-bit integers and floats (`LUA_32BITS`), running on core 0 only. Scripts reach the engine through a small API (`canvas.*`, `input.*`, `audio.*`, `assets.*`, `time.*`).
+- **Engine (firmware):** C11 with the Raspberry Pi Pico SDK 2.2.0, built for the `pico2_w` board (RP2350). Covers the display driver, canvas, input, audio and asset loading. C is used only for low-level hardware interaction and per-pixel engine functions.
+- **Games and menu:** the launcher, the global menu, settings screens and every game are Lua, never C. Lua 5.4, built with 32-bit integers and floats (`LUA_32BITS`), running on core 0 only. Scripts reach the engine through a small API (`canvas.*`, `input.*`, `audio.*`, `assets.*`, `time.*`).
 - **Tooling:** Python 3.10+ for the asset scripts in `scripts/` (Pillow) and for the desktop simulator (pygame, with Lupa to run the Lua scripts).
 - **Interface to games:** the Lua API, written down once in a reference that the C and Python sides both follow.
 

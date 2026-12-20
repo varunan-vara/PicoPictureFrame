@@ -6,43 +6,18 @@ The idea: a game is a small folder of Lua and art files, shipped as one zip in a
 
 ## 1 - What a package is
 
-One zip per game, built by CI from the folder the repo already has under `apps/<name>/`. Unzipped on the card it looks like this:
-
-```
-games/konpira/
-  manifest.txt       name, version, API level, display mode, file list with sizes
-  main.lua           init(), update(dt), draw()
-  *.lua              extra modules for require()
-  assets/*.bin       PPF1 images built by scripts/build_assets.py
-```
+Defined in [../spec/lua-app-package.md](../spec/lua-app-package.md): the layout of the zip and the installed folder, `manifest.yaml`, the entry-point contract, the sandbox rules, save data and validation. This plan covers how packages are hosted, downloaded and installed.
 
 Assets are inside the zip. There is no separate asset download: `assets.load("cup_0deg")` reads `games/konpira/assets/cup_0deg.bin` from the card.
-
-`manifest.txt` is plain `key=value` lines, one file per line. The device must parse it, and a text format needs no JSON library on the Pico.
-
-```
-name=Konpira
-version=3
-api=1
-mode=half
-file=main.lua 4210
-file=assets/cup_0deg.bin 38412
-```
-
-- **`api`** is the engine API level the game was written against. The firmware refuses a game with a higher level than it knows, so an old frame never runs a script that calls missing functions.
-- **`mode`** is the display mode the app declares ([display-modes.md](display-modes.md), section 5).
-- **`file`** lines give a path (relative, no `..`) and a size, used for the free-space check and to confirm the unzip.
-- **Left out of the zip:** the source PNGs in `art/`. They stay in the repo.
-- **Zip format:** entries are stored, not compressed (Python `ZIP_STORED`), so the device needs no decompression library. It reads the zip's local file headers one after another and writes each entry to the card as it arrives. It ignores the central directory at the end.
-- Source only. No precompiled bytecode, so a package works across firmware builds.
 
 ## 2 - The catalogue
 
 One `index.txt` is published next to the zips, and lists every game:
 
+The line format is in the spec, section 6. Example:
+
 ```
 konpira 3 api=1 size=212004 sha256=9f2c...e1 url=https://github.com/<user>/<repo>/releases/download/store/konpira.zip
-papa-pizza 1 api=1 size=96512 sha256=77ab...03 url=https://github.com/<user>/<repo>/releases/download/store/papa-pizza.zip
 ```
 
 The frame fetches `index.txt` (a few hundred bytes), compares versions with what is on the SD card, and shows "new" and "update" labels. Only the zip of the chosen game is downloaded.
@@ -55,7 +30,7 @@ The full `url` is in each line, not a path relative to one repo. A game can then
 - **One rolling release**, tagged `store`. It holds `index.txt` and one zip per game, at stable URLs: `https://github.com/<user>/<repo>/releases/download/store/index.txt` and `.../konpira.zip`. A per-game tag such as `konpira-v3` would not work for the device, because `releases/latest` only points at the newest release overall, not the newest per game.
 - **CI** runs on a push that touches `apps/**` (GitHub Actions, see the CI discussion). It:
   1. runs `build_assets.py`,
-  2. runs a new `scripts/package_games.py`, which writes each `manifest.txt`, builds each stored zip, hashes it, and writes `index.txt`,
+  2. runs a new `scripts/package_games.py`, which writes each `manifest.yaml`, builds each stored zip, hashes it, and writes `index.txt`,
   3. uploads everything to the `store` release with `gh release upload store ... --clobber`.
 - **Version numbers** are set by hand in the app's folder. CI does not invent them.
 - The base URL of the catalogue is a setting, not a constant.
@@ -65,8 +40,8 @@ The full `url` is in each line, not a path relative to one repo. A game can then
 1. Fetch `index.txt`. Skip any line whose `api` is higher than the firmware knows.
 2. Check there is room on the card (the zip size plus a margin).
 3. Download the zip. GitHub answers with a redirect to a different host (a signed `githubusercontent.com` URL), so the client follows the redirect, with a second TLS connection and a long URL buffer. The SHA-256 is calculated while the data streams in.
-4. As each zip entry arrives, check its path (section 5) and write it to `games/.tmp-<name>/`, straight to the card in chunks. No whole file is held in RAM.
-5. When the download ends, compare the SHA-256 and size with the index. Parse the extracted `manifest.txt` and check that every `file` line exists with the right size. A mismatch deletes the `.tmp` folder.
+4. As each zip entry arrives, check its path (spec, section 7) and write it to `games/.tmp-<name>/`, straight to the card in chunks. No whole file is held in RAM.
+5. When the download ends, compare the SHA-256 and size with the index. Parse the extracted `manifest.yaml` and check that every `files` entry exists with the right size. A mismatch deletes the `.tmp` folder.
 6. Swap: move the old folder to `.old-<name>`, rename `.tmp-<name>` to `<name>`, then delete `.old-<name>`.
 7. On any failure (no Wi-Fi, bad hash, card full, power switched off), delete the `.tmp` folder. The installed game is untouched.
 8. On boot, delete any leftover `.tmp-*`, and finish or undo an interrupted swap using `.old-*`.
@@ -75,13 +50,9 @@ Files are written before the hash is checked, but they sit in `.tmp-<name>`, whi
 
 ## 5 - Safety
 
-A downloaded script is code you didn't write, so the plan limits what it can do:
+The sandbox, path and zip-entry rules are in [the spec](../spec/lua-app-package.md), sections 4 and 7. What stays here is about the download:
 
-- **No hardware or file access.** Lua opens only base, table, string, math and coroutine, with no `io`, `os` or `debug` ([lua.md](lua.md), section 4). A game only reaches the engine functions.
-- **Capped memory.** The Lua heap has a fixed budget, so a runaway script gets "out of memory", not a crash.
-- **An endless loop must not lock the frame.** A Lua instruction-count hook aborts a frame that runs for too long, and the Menu button always opens the global menu ([display-modes.md](display-modes.md), section 4) because the engine, not the game, reads it.
-- **Zip entry paths.** The unzip step refuses absolute paths, `..`, backslashes, and anything outside the game's own folder (a "zip slip"). `require` and `assets.load` are limited to that folder too.
-- **Zip entry limits.** The unzip step refuses compressed entries, entries whose size is not in the local header, a total larger than the size in the index, and more than a fixed number of entries.
+- **Instruction hook and Menu button.** The Menu button is read by the engine, not the game ([display-modes.md](display-modes.md), section 4), so an endless loop cannot lock the frame.
 - **Integrity.** The hash in the index detects corruption. It does not prove who wrote the game, because the index comes from the same place. Trust comes from the TLS connection to your own repo, so the base URL is something the user sets deliberately and the frame shows a warning for any other source.
 - **Later: signatures.** Sign `index.txt` with an Ed25519 key kept off the device, and put the public key in the firmware. This makes third-party sources safe. It is not needed while there is only one source.
 
@@ -114,7 +85,7 @@ Defaults are in bold.
 
 ## 9 - Phases
 
-1. **Local loader.** The launcher lists `games/*/manifest.txt` on the card (or the `apps/` folder in the simulator), checks `api` and starts `main.lua`. Check: a game copied by hand runs, and one with a too-high `api` is refused.
+1. **Local loader.** The launcher lists `games/*/manifest.yaml` on the card (or the `apps/` folder in the simulator), checks `api` and starts `main.lua`. Check: a game copied by hand runs, and one with a too-high `api` is refused.
 2. **Packaging script.** `scripts/package_games.py` writes manifests, stored zips and `index.txt`. Check: a test builds a zip from `apps/konpira`, and unzipping it gives the same files and sizes.
 3. **Simulator installer.** Python install flow from a local index. Check: the failure cases in section 4 (bad hash, card full, interrupted, bad path) leave the old game intact.
 4. **CI publishing.** The Actions job from section 3. Check: pushing a game change updates the `store` release within minutes.
@@ -128,7 +99,7 @@ Defaults are in bold.
 | --- | --- |
 | The redirect to a second host fails or needs more RAM than expected | Test it first (phase 5). Fallback: host the zips on one static host with no redirect |
 | A bad download leaves a broken game | Download to `.tmp`, verify, then swap. Boot cleans up leftovers |
-| A zip with a hostile path writes outside the game folder | Path checks on every entry (section 5), covered by a test vector |
+| A zip with a hostile path writes outside the game folder | Path checks on every entry (spec, section 7), covered by a test vector |
 | Card fills up with games | Check free space before starting and show the sizes in the store |
 | A malicious or buggy script hangs the frame | Instruction hook and the Menu button handled by the engine |
 | TLS needs RAM and flash the game also wants | Measure the handshake cost early, and free it when the download ends |

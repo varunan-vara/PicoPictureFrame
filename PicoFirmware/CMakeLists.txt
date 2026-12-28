@@ -44,6 +44,8 @@ add_executable(PicoFirmware
         src/display/font/font5x7.c
         src/input/input.c
         src/input/input_hw.c
+        src/input/touch.c
+        src/input/touch_hw.c
 )
 
 pico_set_program_name(PicoFirmware "PicoFirmware")

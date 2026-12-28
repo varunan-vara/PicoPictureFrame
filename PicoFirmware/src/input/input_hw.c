@@ -81,6 +81,24 @@ void input_update(void) {
     input_step(&raw);
 }
 
+void input_debug_poll(void) {
+    static const char *names[BTN_COUNT] = { "A", "B", "MENU", "JOY_SW", "UP", "DOWN", "LEFT", "RIGHT" };
+    static uint32_t last_joy_ms = 0;
+    uint32_t now = to_ms_since_boot(get_absolute_time());
+
+    for (int b = 0; b < BTN_COUNT; b++) {
+        if (input_pressed(b))      printf("[%8lu] %-6s pressed\n", (unsigned long)now, names[b]);
+        if (input_hold_started(b)) printf("[%8lu] %-6s HOLD\n", (unsigned long)now, names[b]);
+        if (input_released(b))     printf("[%8lu] %-6s released\n", (unsigned long)now, names[b]);
+    }
+
+    float x = input_joy_x(), y = input_joy_y();
+    if ((x != 0.0f || y != 0.0f) && now - last_joy_ms >= DEBUG_PRINT_MS) {
+        last_joy_ms = now;
+        printf("[%8lu] joy x=%+.2f y=%+.2f\n", (unsigned long)now, x, y);
+    }
+}
+
 void input_hw_debug_print(void) {
     static uint32_t last_ms = 0;
     uint32_t now = to_ms_since_boot(get_absolute_time());

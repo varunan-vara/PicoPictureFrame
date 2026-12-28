@@ -15,8 +15,6 @@
 #define PIN_SD_CS 22
 
 #define LCD_SPI spi1
-// Lower this if the picture is garbled
-#define LCD_SPI_BAUD (50 * 1000 * 1000)
 
 // Memory access control. 0x60 = landscape, flip to 0xA0 if the image is rotated 180
 #define LCD_MADCTL 0x60

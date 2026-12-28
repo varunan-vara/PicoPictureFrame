@@ -1,0 +1,17 @@
+# A one-sample blip is ignored, and a one-sample dropout inside a touch does not split it in two
+s,100,1,70,70
+s,110,0,0,0
+s,120,0,0,0
+u,0,0,0,0,0,0,0,0,0,0,none
+s,200,1,80,80
+s,210,1,80,80
+s,220,0,0,0
+s,230,1,80,80
+s,240,1,80,80
+s,250,1,80,80
+u,1,1,0,80,80,0,0,80,80,50,none
+s,260,0,0,0
+s,270,0,0,0
+u,0,0,1,80,80,0,0,80,80,0,tap
+p,tap,80,80,80,80,60
+p,none

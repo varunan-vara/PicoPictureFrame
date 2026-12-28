@@ -53,7 +53,7 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 **What:** Checks that run on a laptop, with no board.
 - [x] Python tests for the converter and the crop box (`tests/test_scripts.py`)
 - [x] Shared test vectors for the input logic (`tests/input_vectors/`)
-- [ ] Shared test vectors for touch (`tests/touch_vectors/`)
+- [x] Shared test vectors for touch (`tests/touch_vectors/`), replayed through the C logic. The Python mirror is not written yet
 - [ ] Shared test vectors for package manifests and zips
 
 ### CI
@@ -103,8 +103,8 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 **Plan:** [plans/touch-input.md](plans/touch-input.md), [Specification and Design.md](<Specification and Design.md>) (section 3.1, touch pins)
 
 **What:** Turn touchscreen readings into position, taps, swipes and a queue of gestures.
-- [ ] Read the XPT2046 over `spi1` and the pen interrupt
-- [ ] Logic layer: debounce, tap and swipe, gesture queue
+- [ ] Read the XPT2046 over `spi1` and the pen interrupt (`touch_hw.c` is written and builds, but has not run on the board)
+- [x] Logic layer: debounce, tap and swipe, gesture queue (`touch.c`)
 - [ ] Calibration constants
 - [ ] Calibration screen that saves to flash
 

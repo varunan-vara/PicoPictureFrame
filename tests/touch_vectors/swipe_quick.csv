@@ -1,0 +1,9 @@
+# A quick swipe sampled every 40 ms (the frame rate): 4 samples, 100 px. Still a swipe
+s,100,1,100,120
+s,140,1,100,120
+s,180,1,150,120
+s,220,1,200,120
+s,260,0,0,0
+s,300,0,0,0
+u,0,1,1,200,120,100,0,100,120,0,right
+p,right,200,120,100,120,160

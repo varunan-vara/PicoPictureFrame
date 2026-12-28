@@ -1,6 +1,6 @@
 # Plan: touchscreen input (taps, swipes, queued gestures)
 
-Status: draft, waiting on the decisions in section 7.
+Status: logic layer, queue, hardware driver and vectors are written (section 8) using the defaults in section 7. The driver has not run on the board. Not done: banded blit, Lua binding, simulator mouse source, calibration. The state is read by one thread only; the seqlock in section 4 comes with the core 1 sampler. `touch_raw()` was added so an app can read the raw sample.
 
 This is the touch half of the input library. It follows the same layering and naming as [input-library.md](input-library.md), and its contract lives in the same header, `PicoFirmware/include/input/input.h`.
 

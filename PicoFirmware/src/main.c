@@ -3,6 +3,7 @@
 #include <math.h>
 #include "pico/stdlib.h"
 #include "display/display.h"
+#include "input/input.h"
 #include "input/input_hw.h"
 
 // Game canvas is half the screen in each direction, the menu is full resolution
@@ -117,6 +118,12 @@ static results_t run_game(void) {
         display_blit(&game, 2);
         frames_in_window++;
 
+        input_update();               // once per frame, as a game would
+        touch_sample();
+        touch_update();
+        input_debug_poll();
+        touch_debug_poll();
+
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_report >= 500) {
             shown_fps = frames_in_window * 1000.0f / (now - last_report);
@@ -136,7 +143,8 @@ static results_t run_game(void) {
 int main() {
     stdio_init_all();
     display_init();
-    input_hw_init();
+    input_init();                     // pins plus stick centre: leave the stick alone for a moment
+    touch_init();                     // after display_init(): shares spi1
 
     results_t results = { 0 };
     int selected = 0;
@@ -147,10 +155,14 @@ int main() {
         display_blit(&menu, 1);
         results.menu_blit_ms = (time_us_64() - t0) / 1000.0f;
         printf("full-res blit %.1f ms\n", results.menu_blit_ms);
-        // Wait on the menu for MENU_MS, still printing the joystick state
+        // Wait on the menu for MENU_MS, printing input events
         uint32_t menu_start = to_ms_since_boot(get_absolute_time());
         while (to_ms_since_boot(get_absolute_time()) - menu_start < MENU_MS) {
-            input_hw_debug_print();
+            input_update();
+            touch_sample();
+            touch_update();
+            input_debug_poll();
+            touch_debug_poll();
             sleep_ms(5);
         }
 

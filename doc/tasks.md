@@ -172,6 +172,9 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 - [ ] Menu button always opens the global menu
 - [ ] Write the launcher, the global menu and the settings screens in Lua. C only latches the Menu button and hands over (rule in [plans/lua.md](plans/lua.md), section 1)
 - [ ] Give the menu its own small Lua state and heap budget, separate from the app's
+- [ ] One switch path for every way out of an app: `quit()` (with a time limit), close the state, stop audio, re-divide the pool, start the next app
+- [ ] Menu button always wins: check between frames, from the instruction-count hook, and with a watchdog as the last resort
+- [ ] Test with an app stuck in a Lua loop, and one stuck in a blocking C call
 
 ### Wi-Fi and online
 **Plan:** none yet

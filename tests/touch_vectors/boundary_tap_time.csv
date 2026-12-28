@@ -1,0 +1,14 @@
+# Tap time limit (300 ms, first contact sample to first no-contact sample): 300 ms is a tap, 301 ms is not
+s,100,1,160,120
+s,110,1,160,120
+s,400,0,0,0
+s,410,0,0,0
+u,0,1,1,160,120,0,0,160,120,0,tap
+p,tap,160,120,160,120,300
+p,none
+s,1000,1,160,120
+s,1010,1,160,120
+s,1301,0,0,0
+s,1311,0,0,0
+u,0,1,1,160,120,0,0,160,120,0,none
+p,none

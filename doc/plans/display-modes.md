@@ -77,12 +77,18 @@ The Menu button (GP4) opens the same menu from anywhere, in either mode.
 2. Resume calls `draw()` once to repaint the screen, then carries on.
 3. **Rule for mode F apps:** `draw()` repaints the entire screen from the app's state every call, and never assumes pixels from an earlier frame are still there. The benchmark already works this way. An app that must keep a picture between frames (a drawing app, for example) should use mode H, or hold its own copy in RAM.
 
-**Quit**
-1. The engine calls the app's optional `quit()`, so it can save with `storage.save`.
-2. It closes the Lua state, which frees the heap.
-3. It re-divides the pool for the launcher, which is mode F, and starts the menu.
+**Switching away (quit, or launching another app)**
+There are no background apps: one app runs at a time, and leaving it always ends it. Every way out goes through the same steps, so an app can always save first:
+1. The engine calls the app's optional `quit()`, so it can save with `storage.save`. `quit()` runs under the same instruction-count hook with its own time limit (a few hundred milliseconds, to tune), so it cannot hold the device up.
+2. It closes the Lua state, which frees the heap, and stops all audio.
+3. It re-divides the pool for the next app (the launcher is mode F) and starts it.
 
-If the app is hung, the instruction-count hook interrupts it first, and `quit()` is skipped, so a save that wasn't already made is lost. An atomic `storage.save` leaves the previous save intact.
+**The Menu button wins over a bad app.** The app never sees the button and cannot block it, in three layers:
+1. Between frames, core 0 checks the latched press.
+2. In the middle of a script, the instruction-count hook checks it every few thousand instructions and unwinds out of the script.
+3. If the app is stuck inside a C engine call (a stalled SD write, for example) the hook never runs, so the hardware watchdog is the last resort: the engine feeds it every frame and it reboots to the launcher if a frame never finishes.
+
+If an app hangs or crashes, `quit()` is skipped, so a save that wasn't already made is lost. An atomic `storage.save` leaves the previous save intact. Apps that matter should save at natural checkpoints (a level finished, a score set), not only in `quit()`.
 
 **Where the menu code lives.** The menu is Lua, like the launcher (rule in `lua.md`, section 1: C is only for low-level hardware interaction). The C engine only latches the Menu button, pauses the app and hands control to the menu script. The overlay has to run while the app's Lua state is suspended, so it can't be part of that state: it runs in its own small Lua state with its own heap budget, separate from the app's. The menu's draw and input calls use the same API as games.
 
@@ -125,4 +131,4 @@ Each phase ends with a measurement.
 1. **"No buffer" reading.** I chose single buffer. The alternative is no framebuffer at all, drawing straight to the panel with a window set for each draw call. That needs almost no RAM, but it can't read pixels back, so transparency and overlays would have to be redrawn from the app's own state. Every draw call is a separate SPI transaction with a few setup bytes, which is slow for many small draws, and flicker and tearing are likelier. It suits a plain UI, not a game with a scrolling background. If that is what you meant, section 3 and the mode table change.
 2. **Menu entries.** Is Resume plus Main menu (quit) enough, or do you want Restart app as a separate entry?
 3. **Default mode** when an app doesn't declare one. I proposed half.
-4. **Forced quit.** Pressing Menu opens the overlay. With the hold mode from `input-library.md`, holding Menu for a couple of seconds could force-quit to the launcher without the overlay, as a way out of an app that ignores the overlay. Worth having?
+4. **Forced quit.** Section 4 now guarantees the overlay opens (hook, then watchdog). Still open: whether holding Menu for a couple of seconds should also skip the overlay and quit straight to the launcher, using the hold mode from `input-library.md`.

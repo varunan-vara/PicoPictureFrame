@@ -39,8 +39,13 @@ add_executable(PicoFirmware
         src/main.c
         src/display/display.c
         src/display/canvas.c
+        src/display/sprite.c
         src/display/font/font8.c
         src/display/font/font16.c
+        src/display/font/font20.c
+        src/display/font/font24.c
+        src/display/font/inter16.c
+        src/display/font/inter24.c
         src/display/font/font5x7.c
         src/input/input.c
         src/input/input_hw.c

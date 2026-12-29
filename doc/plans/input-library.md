@@ -94,7 +94,7 @@ The joystick's analog and digital modes are not a setting. A game uses `input_jo
 | `PicoFirmware/src/input/input.c` | Logic layer, no hardware calls |
 | `PicoFirmware/src/input/input_hw.c` | GPIO and ADC reads for GP2, GP3, GP4, GP14, GP26, GP27 |
 | `simulator/picoinput.py` | Python mirror with keyboard source |
-| `PicoFirmware/src/lua/lua_input.c` | Lua binding for the `input` table (firmware) |
+| `PicoFirmware/src/interface/lua_input.c` | Lua binding for the `input` table (firmware) |
 | `simulator/luahost.py` | Lua runner from lua.md, registers `picoinput` as the `input` table |
 | `simulator/tests/` | Python logic tests |
 | `tests/input_vectors/` | Shared sample streams and expected outputs (CSV), used by both the Python and C tests |

@@ -193,7 +193,7 @@ Defaults are in bold.
 | `PicoFirmware/src/input/touch_hw.c` | XPT2046 over `spi1`, pen interrupt, baud switching |
 | `PicoFirmware/src/display/display.c` | Banded blit with a hook between bands (decision 5) |
 | `simulator/picoinput.py` | Add a mouse source: button down = contact, window position mapped back through the letterbox to 320x240 |
-| `PicoFirmware/src/lua/lua_input.c` | The `touch` table |
+| `PicoFirmware/src/interface/lua_input.c` | The `touch` table |
 | `tests/touch_vectors/` | Shared sample streams and expected snapshots and events (CSV), used by the Python and C tests |
 
 ## 9 - Build order and checks

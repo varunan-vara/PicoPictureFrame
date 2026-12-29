@@ -73,7 +73,7 @@ T1, T2, T3 and T4 run in parallel once T0 is merged. T7 starts when T2 and T3 ar
 
 ### T7 - Lua bindings
 
-- **Edits:** `PicoFirmware/src/lua/lua_input.c`, the `input` registration in `simulator/luahost.py`, `simulator/example_app.lua`
+- **Edits:** `PicoFirmware/src/interface/lua_input.c`, the `input` registration in `simulator/luahost.py`, `simulator/example_app.lua`
 - **Needs:** T2 and T3 merged, and the Lua runner and C binding skeleton from [lua.md](lua.md) (phases 2 and 3)
 - **Does:** exposes the contract under the Lua names, in C for the firmware and in Python for Lupa. Ports the T2 demo to Lua.
 - **Done when:** the Lua demo moves a box and flashes on A and B in the simulator, and a conformance script (lua.md, section 7) that feeds a fixed raw input sequence through `input_step()` prints the same checksum in the simulator and on the Pico.

@@ -16,6 +16,8 @@ typedef struct {
 
 #define CANVAS_NO_BG (-1)
 
+// 16 px squares of colours a and b, scrolled by (sx, sy). A full-canvas, per-pixel test pattern
+void canvas_checkerboard(canvas_t *c, int sx, int sy, uint16_t a, uint16_t b);
 void canvas_fill_rect(canvas_t *c, int x, int y, int w, int h, uint16_t color);
 void canvas_rect_outline(canvas_t *c, int x, int y, int w, int h, uint16_t color);
 

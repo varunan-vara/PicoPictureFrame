@@ -5,6 +5,7 @@
 #include "display/display.h"
 #include "input/input.h"
 #include "input/input_hw.h"
+#include "spike/lua_spike.h"
 
 // Game canvas is half the screen in each direction, the menu is full resolution
 #define GAME_W (LCD_WIDTH / 2)
@@ -75,11 +76,7 @@ static void draw_game(sprite_t *s, int frame, float fps) {
     // Scrolling checkerboard, drawn per pixel so it exercises the renderer
     int sx = frame, sy = frame / 2;
     uint16_t a = RGB565(24, 96, 48), b = RGB565(32, 128, 64);
-    for (int y = 0; y < GAME_H; y++) {
-        for (int x = 0; x < GAME_W; x++) {
-            game.px[y * GAME_W + x] = (((x + sx) >> 4) ^ ((y + sy) >> 4)) & 1 ? a : b;
-        }
-    }
+    canvas_checkerboard(&game, sx, sy, a, b);
 
     for (int i = 0; i < NUM_SPRITES; i++) {
         s[i].x += s[i].dx;
@@ -145,6 +142,8 @@ int main() {
     display_init();
     input_init();                     // pins plus stick centre: leave the stick alone for a moment
     touch_init();                     // after display_init(): shares spi1
+
+    lua_spike_run(&game, &menu);      // the Lua go / no-go numbers, printed over USB serial
 
     results_t results = { 0 };
     int selected = 0;

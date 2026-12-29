@@ -33,6 +33,19 @@ project(PicoFirmware C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
+# Lua 5.4.7 (lib/lua is the upstream source with LUA_32BITS switched on in luaconf.h, minus the
+# command-line programs and the io, os, package and debug libraries a game has no use for)
+file(GLOB LUA_SOURCES ${CMAKE_CURRENT_LIST_DIR}/lib/lua/*.c)
+
+# Turns a .lua file into a C array, so a script can be built into the firmware
+function(embed_lua src symbol out)
+    file(READ ${src} hex HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," bytes "${hex}")
+    file(WRITE ${out} "#include <stddef.h>\nconst char ${symbol}[] = {${bytes}0};\nconst size_t ${symbol}_len = sizeof ${symbol} - 1;\n")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${src})
+endfunction()
+embed_lua(${CMAKE_CURRENT_LIST_DIR}/src/spike/bench.lua bench_lua ${CMAKE_CURRENT_BINARY_DIR}/bench_lua.c)
+
 # Add executable. Default name is the project name, version 0.1
 
 add_executable(PicoFirmware
@@ -51,7 +64,14 @@ add_executable(PicoFirmware
         src/input/input_hw.c
         src/input/touch.c
         src/input/touch_hw.c
+        src/interface/lua_canvas.c
+        src/interface/lua_input.c
+        src/spike/lua_spike.c
+        ${CMAKE_CURRENT_BINARY_DIR}/bench_lua.c
+        ${LUA_SOURCES}
 )
+
+target_compile_definitions(PicoFirmware PRIVATE)
 
 pico_set_program_name(PicoFirmware "PicoFirmware")
 pico_set_program_version(PicoFirmware "0.1")
@@ -62,12 +82,14 @@ pico_enable_stdio_usb(PicoFirmware 1)
 
 # Add the standard library to the build
 target_link_libraries(PicoFirmware
-        pico_stdlib hardware_spi hardware_dma hardware_gpio hardware_adc)
+        pico_stdlib pico_multicore hardware_spi hardware_dma hardware_gpio hardware_adc)
 
 # Add the standard include files to the build
 target_include_directories(PicoFirmware PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
         ${CMAKE_CURRENT_LIST_DIR}/include
+        ${CMAKE_CURRENT_LIST_DIR}/lib/lua
+        ${CMAKE_CURRENT_LIST_DIR}/src
 )
 
 pico_add_extra_outputs(PicoFirmware)

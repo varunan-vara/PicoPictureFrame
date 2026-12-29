@@ -235,3 +235,9 @@ void canvas_text_prop(canvas_t *c, int x, int y, const char *s, const GFXfont *f
         x += g->xAdvance;
     }
 }
+
+void canvas_checkerboard(canvas_t *c, int sx, int sy, uint16_t a, uint16_t b) {
+    for (int y = 0; y < c->h; y++)
+        for (int x = 0; x < c->w; x++)
+            c->px[y * c->w + x] = (((x + sx) >> 4) ^ ((y + sy) >> 4)) & 1 ? a : b;
+}

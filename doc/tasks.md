@@ -36,7 +36,7 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 **What:** Build the firmware the same way on any machine.
 - [x] Build the firmware with CMake and the Pico VS Code extension
 - [ ] Write down the command-line build (SDK path, toolchain version, board)
-- [ ] Add the Lua sources to the build
+- [x] Add the Lua sources to the build (`lib/lua`, Lua 5.4.7)
 - [ ] Add the host build of the input and touch logic for laptop tests
 
 ### Flashing
@@ -71,7 +71,9 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 - [x] Pygame display with the same canvas calls as the firmware
 - [ ] Mirror of the input library with keyboard keys
 - [ ] Mouse as the touchscreen
-- [ ] Lua runner with Lupa
+- [ ] Lua runner with Lupa (first version done: `simulator/luahost.py` runs the launcher with stand-in input and touch. Still to do: start apps, hot reload, the real input and touch mirrors)
+- [ ] Hot reload of Lua files, including the built-in menu files
+- [ ] Simulator versions of `system.*`, `settings.*` and `display.set_brightness` for the menu ([spec/main-menu.md](spec/main-menu.md), section 8a)
 - [ ] Package installer that follows the same flow as the device
 
 ---
@@ -83,7 +85,10 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 
 **What:** Draw into a canvas and send it to the screen.
 - [x] Screen init and full-frame blit with DMA, at 1x and 2x
-- [x] Canvas with fill, outline and text, and the three fonts
+- [x] Canvas with fill, outline and text, and the five fonts (5x7, 8, 16, 20, 24)
+- [x] Proportional fonts: `scripts/font_to_c.py` makes `GFXfont` files from any TTF (Inter 16 and 24 done); `canvas_text_prop` and `canvas_text_width` in C
+- [ ] Proportional text in the simulator and the Lua API (`canvas.text` takes only the monospaced fonts today); use Inter24 for launcher titles
+- [ ] Antialiased (4-bit) text with a blending draw path, if 1-bit looks too rough on the board
 - [x] Guard against a canvas that is too big for the line buffer
 - [ ] Two display modes and the global menu
 - [ ] Send the frame in bands, so touch can be read between them
@@ -112,7 +117,9 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 **Plan:** [plans/lua.md](plans/lua.md), [Specification and Design.md](<Specification and Design.md>) (sections 4.1 and 4.2)
 
 **What:** Run game scripts on the board through a small engine API.
-- [ ] Spike: measure the interpreter's speed, RAM and flash use
+- [x] Spike built: Lua in the firmware (`lib/lua`), `lua_canvas.c` bindings, `src/spike/bench.lua` run by `lua_spike.c` at startup in both display modes, results over USB serial. The host test `tests/test_lua_canvas.c` passes
+- [ ] Run the spike on the board and write the numbers into `plans/lua.md` section 8 (flash is measured: Lua and bindings add about 193 KB, under the 300 KB limit)
+- [ ] Core 0 stack: the default is 2 KB in a 4 KB scratch bank, too small for Lua. The spike runs on core 1 with a 16 KB stack. Before the launcher runs for real, give core 0 a bigger stack with a custom linker script, or run Lua on core 1
 - [ ] Go or no-go decision
 - [ ] Engine functions: `canvas`, `input`, `touch`, `assets`, `time`, `audio`
 - [ ] Capped heap and the time limit per frame
@@ -146,6 +153,7 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 **What:** Read and write files on the card, next to the screen on the same bus.
 - [ ] FAT file system driver on the shared SPI bus
 - [ ] Load assets from `games/<name>/assets/`
+- [ ] Benchmark SD reads on the board: time a 38 KB (half-res) and a 150 KB (full-res) read, with the screen idle and while a blit is running, at the SPI speed the card allows. Decides whether backgrounds can be loaded per level, or must stay in RAM or flash
 - [ ] Save files that survive power-off
 
 ### Audio
@@ -167,6 +175,10 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 **Plan:** [plans/display-modes.md](plans/display-modes.md) (global menu, section 4)
 
 **What:** List the installed games, start one, and always offer the global menu.
+- [x] Launcher screen: app cards with splash images, menu bar with a round middle button, focus ring, colours from theme files (runs in the simulator)
+- [ ] Settings and about screens behind the two outer bar buttons (placeholders for now)
+- [ ] Saved theme choice, and a way to pick a theme
+- [ ] Draw the launcher on the board: needs the Lua spike, and the C engine functions behind `canvas.round_rect`, `fill_round_rect`, `round_corners` and `draw_sprite_scaled` are in `canvas.c` and `sprite.c` but not yet bound to Lua
 - [ ] List the installed games and start one
 - [ ] Refuse a game whose `api` level is too high
 - [ ] Menu button always opens the global menu

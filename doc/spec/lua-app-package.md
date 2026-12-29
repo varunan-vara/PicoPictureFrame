@@ -50,6 +50,7 @@ files:
 | `version` | author | Integer, raised by hand on each change. |
 | `api` | author | Engine API level the app was written against. The firmware refuses a higher level than it knows. |
 | `resolution` | author | `half` (160x120, the default if absent) or `full` (320x240). The same value the app's `resolution` global would set, read by the launcher before the script runs ([../plans/display-modes.md](../plans/display-modes.md)). |
+| `splash` | author | Optional. Path of a PPF1 image inside the package, shown on the app's card in the launcher ([main-menu.md](main-menu.md), section 3.1). Best size is 224x138, the selected card; other sizes are stretched. Without it the card is a flat colour with the name. |
 | `files` | packager | One `- <path> <size in bytes>` entry per file in the package, except `manifest.yaml` itself. Used for the free-space check and to confirm the unzip. |
 
 ### The YAML subset

@@ -11,6 +11,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from build_assets import build_app  # noqa: E402
+from font_to_c import convert as font_convert, pack, render_glyph  # noqa: E402
 from convert_png_to_bin import COLOUR_KEY, convert, convert_folder, default_out_dir  # noqa: E402
 
 
@@ -46,6 +47,7 @@ class FolderTest(unittest.TestCase):
 
     def test_default_out_dir(self):
         self.assertEqual(default_out_dir(Path("/x/app/art")), Path("/x/app/assets"))
+        self.assertEqual(default_out_dir(Path("/x/menu/icons")), Path("/x/menu/assets"))
         self.assertEqual(default_out_dir(Path("/x/pics")), Path("/x/pics"))
 
     def test_empty_folder_is_skipped_not_fatal(self):
@@ -62,6 +64,14 @@ class FolderTest(unittest.TestCase):
             build_app(app, True, sd)
             self.assertTrue((app / "assets" / "a.bin").is_file())
             self.assertEqual([f.name for f in (sd / "game").iterdir()], ["a.bin"])
+
+    def test_build_app_reads_an_icons_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            menu = Path(tmp, "launcher")
+            (menu / "icons").mkdir(parents=True)
+            Image.new("RGBA", (2, 2), (0, 0, 0, 0)).save(menu / "icons" / "power.png")
+            build_app(menu, True, None)
+            self.assertTrue((menu / "assets" / "power.bin").is_file())
 
 
 class BoxTest(unittest.TestCase):
@@ -116,3 +126,25 @@ class ResizeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FontToCTest(unittest.TestCase):
+    def test_pack_is_msb_first_without_row_padding(self):
+        self.assertEqual(pack([[1, 0, 1], [1, 1, 0], [0, 0, 1]]), [0b10111000, 0b10000000])
+        self.assertEqual(pack([]), [])
+
+    def test_glyph_boxes_and_advances(self):
+        from PIL import ImageFont
+        font = ImageFont.load_default(20)
+        rows, _, y_off, advance = render_glyph(font, "H", 128)
+        self.assertTrue(rows and any(any(r) for r in rows) and y_off < 0 and advance > 0)
+        self.assertEqual(render_glyph(font, " ", 128)[0], [])
+        self.assertLess(render_glyph(font, "i", 128)[3], render_glyph(font, "W", 128)[3])
+
+    def test_output_has_one_glyph_per_character(self):
+        from PIL import ImageFont
+        with mock.patch("font_to_c.ImageFont.truetype", return_value=ImageFont.load_default(14)):
+            text, size = font_convert("f.ttf", 14, "T14", 128, "")
+        self.assertEqual(text.count("    { "), 95)
+        self.assertIn("const GFXfont T14", text)
+        self.assertGreater(size, 0)

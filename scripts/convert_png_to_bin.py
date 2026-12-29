@@ -3,8 +3,8 @@
 
 Usage: convert_png_to_bin.py <png_folder> [-o OUT_DIR] [--little-endian]
 
-Output goes to OUT_DIR. By default a folder named 'art' writes to the 'assets' folder
-next to it (apps/konpira/art -> apps/konpira/assets); any other folder writes in place.
+Output goes to OUT_DIR. By default a folder named 'art' or 'icons' writes to the 'assets'
+folder next to it (apps/konpira/art -> apps/konpira/assets); any other folder writes in place.
 
 Requires Pillow: pip install pillow
 
@@ -24,6 +24,7 @@ from pathlib import Path
 
 from PIL import Image
 
+SOURCE_FOLDERS = ("art", "icons")  # PNG folders whose output goes to a sibling 'assets' folder
 MAGIC = b"PPF1"
 FORMAT_RGB565 = 0
 FORMAT_RGB565_KEYED = 1
@@ -62,8 +63,8 @@ def convert(png_path: Path, out_path: Path, big_endian: bool) -> tuple[int, int,
 
 
 def default_out_dir(folder: Path) -> Path:
-    """An 'art' folder writes to the 'assets' folder next to it; any other folder writes in place"""
-    if folder.resolve().name == "art":
+    """An 'art' or 'icons' folder writes to the 'assets' folder next to it; any other folder writes in place"""
+    if folder.resolve().name in SOURCE_FOLDERS:
         return folder.resolve().parent / "assets"
     return folder
 
@@ -88,7 +89,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("folder", type=Path, help="folder containing .png files")
     parser.add_argument("-o", "--out", type=Path,
-                        help="output folder (default: ../assets if the input folder is named 'art', else the input folder)")
+                        help="output folder (default: ../assets if the input folder is named 'art' or 'icons', else the input folder)")
     parser.add_argument("--little-endian", action="store_true",
                         help="store pixels little-endian (default: big-endian, as most SPI displays expect)")
     args = parser.parse_args()

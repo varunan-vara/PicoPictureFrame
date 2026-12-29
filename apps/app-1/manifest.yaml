@@ -1,0 +1,5 @@
+name: App 1
+version: 1
+api: 1
+resolution: half
+splash: assets/splash.bin

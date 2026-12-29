@@ -13,6 +13,7 @@
 - Specs
   - [Lua app package](spec/lua-app-package.md)
   - [CI pipeline](spec/ci-pipeline.md)
+  - [Main menu](spec/main-menu.md)
 
 ## To address
 
@@ -27,3 +28,4 @@ Plans and specs that are not finished, with where each one stands.
 - [Using both cores](plans/multicore.md): draft, numbers to be measured on the board.
 - [Lua app package](spec/lua-app-package.md): draft, nothing implemented.
 - [CI pipeline](spec/ci-pipeline.md): draft, nothing implemented.
+- [Main menu](spec/main-menu.md): draft, nothing implemented, 13 open points in section 10.

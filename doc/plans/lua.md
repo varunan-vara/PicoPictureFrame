@@ -82,8 +82,21 @@ All numbers are integers unless stated. Colours are RGB565 ints, same as the C c
 -- canvas
 canvas.fill_rect(x, y, w, h, color)
 canvas.rect_outline(x, y, w, h, color)
-canvas.text(x, y, str, scale, fg, bg)   -- bg = nil for transparent
+canvas.text(x, y, str, scale, fg, bg, font)   -- bg = nil for transparent. font is "5x7" (the default),
+                                              -- "8", "16", "20" or "24" (monospaced, the number is the height in
+                                              -- pixels), or "inter16" or "inter24" (proportional, scale is ignored)
+canvas.text_size(str, font, scale)      -- width and height of a string in pixels, for any font
+canvas.font_size(font)                  -- returns the width of one character and the height, in pixels.
+                                        -- Fonts are monospaced, so a string is #str * width wide
 canvas.blit(sprite, x, y)               -- honours the colour key
+canvas.draw_sprite(sprite, x, y, overlay)                 -- overlay false replaces, true keeps what is under key pixels
+canvas.draw_sprite_scaled(sprite, x, y, w, h, overlay)    -- nearest-neighbour stretch to w x h
+canvas.draw_sprite_tinted(sprite, x, y, color)             -- the sprite's shape in one colour, for icons
+canvas.set_pixel(x, y, color)   canvas.hline(x, y, len, color)   canvas.vline(x, y, len, color)
+canvas.line(x0, y0, x1, y1, color)
+canvas.circle(cx, cy, r, color)   canvas.fill_circle(cx, cy, r, color)
+canvas.round_rect(x, y, w, h, r, color)   canvas.fill_round_rect(x, y, w, h, r, color)
+canvas.round_corners(x, y, w, h, r, color)  -- paints only the corner pieces, to round a drawn image
 canvas.width, canvas.height             -- 160x120 or 320x240, per the app's resolution
 -- colour helper
 rgb565(r, g, b)
@@ -117,7 +130,8 @@ Two things support the soft power switch (see the spec, section 2.3). The engine
 
 - **How:** `pip install lupa` (add it to the `simulator` group in `pyproject.toml`). A runner creates a `LuaRuntime` (the Lua 5.4 module), registers the Python engine functions as the `canvas`, `input`, `assets`, `time` and `audio` tables, loads the game script, and drives `init`, `update` and `draw` from the pygame loop.
 - **`picodisplay.py` stays**, now as the backend behind `canvas.*`. A new `picoinput.py` provides `input.*`, with the keyboard as its raw source. `Display.poll()`, `show()` and the window code are unchanged.
-- **Hot reload:** reload the script when its file changes, keeping the window open.
+- **Hot reload:** reload the script when its file changes, keeping the window open. Applies to every Lua file, including the built-in launcher, quick menu and settings ([../spec/main-menu.md](../spec/main-menu.md), section 8).
+- **One way to develop UI:** menus and apps are designed as Lua against this runner, not in HTML or a browser. A browser host (Lua compiled to WASM) was considered and rejected: it would be a second implementation of the engine API to keep in step, and the DOM and CSS do not exist on the device. The runner is the only desktop host unless the C/SDL2 fallback in section 7 is taken.
 - **What it can't tell you:** speed (the laptop is far faster than a 150 MHz core) and memory (no heap limit). Add a per-frame count of API calls to the simulator's title bar as a rough warning, and do real timing on the Pico.
 - **Number differences:** firmware integers are 32 bits and its floats are single precision. Lupa's Lua uses 64 bits. Game code must not rely on large integers, overflow wrap-around or double precision. A lint rule or a note in the API reference covers it.
 
@@ -150,11 +164,19 @@ Proposed pass criteria, adjust as you like:
 
 If it fails, the fallback is games in C, with the simulator as it is today.
 
+### Status
+
+Built, not yet run on the board. `lua_spike_run()` in `main.c` runs `src/spike/bench.lua` for 10 seconds at half-res and then 10 seconds at full-res before the old C test starts, and prints lines starting with `spike` over USB serial: fps, frame time, time in `frame()` (this includes the C drawing it calls, so the Lua-only share is smaller), the longest `frame()` call (garbage collector pauses show up here), and the Lua heap (after the libraries, after the script, now, peak) against a 64 KB cap. Remove the call from `main.c` when the numbers are in.
+
+Measured so far, from the build: flash 51.7 KB before and 244.4 KB after, so Lua plus the bindings cost about 193 KB. Static RAM went from 199 KB to 217 KB, almost all of it the 16 KB core 1 stack. The libraries opened are base, table, string and math.
+
+Two deviations from the plan: the script is embedded in the firmware at build time (CMake turns `bench.lua` into a C array), and it runs on core 1, because core 0's 2 KB stack is too small for Lua (see tasks.md).
+
 ## 9 - Phases
 
 1. **Spike** (section 8). Decide.
 2. **API and desktop runner.** Write the API reference and `api.lua`. Build the Lupa runner around the existing `picodisplay.py`. Port `simulator/example_app.py` to Lua.
-3. **Engine bindings in C.** `PicoFirmware/src/lua/lua_bindings.c` registers the API. `main.c` becomes a launcher that runs a script.
+3. **Engine bindings in C.** `PicoFirmware/src/interface/lua_bindings.c` registers the API. `main.c` becomes a launcher that runs a script.
 4. **Conformance scripts** and the checksum comparison.
 5. **Input and audio bindings**, as those libraries land.
 6. **Load scripts and assets from the SD card.** Needs a FAT driver and the SPI sharing rules in `multicore.md`.
@@ -194,5 +216,5 @@ Only after the spike passes.
 | `simulator/README.md` | Describe the Lupa runner and Lua example. Drop the `requirements.txt` line (the project uses `pyproject.toml`). |
 | `simulator/example_app.py` | Replace with `example_app.lua` and a small Python runner. |
 | `pyproject.toml` | Add `lupa` to the `simulator` dependency group. |
-| `PicoFirmware/CMakeLists.txt` and `src/` | Add `lib/lua/` and `src/lua/lua_bindings.c`, define `LUA_32BITS`, link the new sources. |
+| `PicoFirmware/CMakeLists.txt` and `src/` | Add `lib/lua/` and `src/interface/lua_bindings.c`, define `LUA_32BITS`, link the new sources. |
 | `scripts/` | No change. The Python scripts stay. |

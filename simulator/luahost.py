@@ -9,15 +9,16 @@ the `canvas`, `input`, `touch`, `system`, `time` tables and `rgb565`, and loads 
 and touch classes here are small stand-ins for picoinput.py and the touch mirror, which are not
 written).
 
-Keys: arrows = the stick (the four direction buttons, and `input.joy_x()` / `joy_y()` at +/-1.0), Z or Enter = A, X = B. Mouse: click = tap, drag = swipe.
+Keys: arrows = the stick (the four direction buttons, and `input.joy_x()` / `joy_y()` at +/-1.0), Z or Enter = A, X = B, W = connect or disconnect Wi-Fi (starts disconnected). Mouse: click = tap, drag = swipe. The clock shows this computer's time.
 
 --script runs scripted input with no window, one `frame:action` per entry. Actions: left, right,
-up, down, a, b, `tap=x,y`, `swipe=x0,y0,x1,y1`. --shot saves the last frame as a png.
+up, down, a, b, `tap=x,y`, `swipe=x0,y0,x1,y1`, `wifi=1` or `wifi=0`, `clock=H,M`, `noclock`. --shot saves the last frame as a png.
 """
 import argparse
 import collections
 import os
 import sys
+import time
 from pathlib import Path
 
 # The firmware runs Lua 5.4 (doc/plans/lua.md section 4), so test against the same version
@@ -150,6 +151,8 @@ class Host:
     def __init__(self, display, lua_file=LAUNCHER, clock=None):
         self.display = display
         self.clock = clock
+        self.wifi = False                      # tests and scripts flip these two
+        self.wall = lambda: time.localtime()[3:5]    # (hour, minute), or None for "clock not set"
         # Open only what the board opens (doc/spec/lua-app-package.md, section 4): lupa also gives
         # scripts io, os, debug, file loading and Python itself (python.eval), so close those
         self.lua = lupa.LuaRuntime(unpack_returned_tuples=True, register_eval=False, register_builtins=False)
@@ -215,12 +218,13 @@ class Host:
             return sprite
 
         g.assets = lua.table_from({"load": load_asset})
-        g.time = lua.table_from({"ms": self.ms})
+        g.time = lua.table_from({"ms": self.ms, "clock": lambda: self.wall()})   # hour, minute, or nothing
         g.system = lua.table_from({
             "apps": lambda: lua.table_from(list_apps(), recursive=True),
             # Returns only on failure, as on the board. The simulator cannot start apps yet
             "launch": lambda app_id: "the simulator cannot start apps yet",
             "last_error": lambda: None,
+            "wifi": lambda: self.wifi,
         })
         self.keys.register(lua)
         self.touch.register(lua)
@@ -287,12 +291,20 @@ def main():
                 host.touch.move(pos)
             elif event.type == pygame.MOUSEBUTTONUP and pos:
                 host.touch.end(pos, host.ms())
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_w:
+                host.wifi = not host.wifi           # W: connect or disconnect Wi-Fi
 
         for name, a in script.get(frame, []):
             if name == "tap":
                 host.touch.begin(tuple(a), host.ms()); host.touch.end(tuple(a), host.ms())
             elif name == "swipe":
                 host.touch.begin((a[0], a[1]), host.ms()); host.touch.end((a[2], a[3]), host.ms())
+            elif name == "wifi":                   # wifi=1 connected, wifi=0 not
+                host.wifi = bool(a[0])
+            elif name == "clock":                  # clock=9,5 sets the time, clock=0,0 is midnight
+                host.wall = lambda a=tuple(a): a
+            elif name == "noclock":                # the clock is not set: shows --:--
+                host.wall = lambda: None
             else:
                 scripted_until[BTN[name.upper()]] = frame + 1       # down for two frames
         down |= {b for b, last in scripted_until.items() if frame <= last}

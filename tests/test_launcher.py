@@ -116,6 +116,27 @@ class LauncherTest(unittest.TestCase):
         box = [self.display.get_pixel(x, y) for x in range(52, 140) for y in range(124, 152)]
         self.assertGreater(box.count(light), box.count(dark))
 
+    def corner(self, x0, x1):
+        return [self.display.get_pixel(x, y) for x in range(x0, x1) for y in range(0, 24)]
+
+    def test_top_right_shows_wifi_state_and_the_time(self):
+        icon, clock = (292, 316), (230, 288)         # the icon, and the text left of it
+        self.host.wall = lambda: (9, 5)
+        self.host.wifi = False
+        self.frame()
+        off_icon, nine_five = self.corner(*icon), self.corner(*clock)
+        self.host.wifi = True
+        self.frame()
+        self.assertNotEqual(self.corner(*icon), off_icon)           # connected looks different
+        self.assertEqual(self.corner(*clock), nine_five)            # and the time did not move
+        self.host.wall = lambda: (10, 6)
+        self.frame()
+        self.assertNotEqual(self.corner(*clock), nine_five)
+        self.host.wall = lambda: None                                # clock not set: "--:--"
+        self.frame()
+        self.assertNotEqual(self.corner(*clock), nine_five)
+        self.assertTrue(any(p != THEME["background"] for p in self.corner(*clock)))
+
     def test_scripts_get_only_the_libraries_the_board_has(self):
         for name in ("io", "os", "debug", "dofile", "loadfile", "python"):
             self.assertIsNone(self.host.lua.globals()[name], name)

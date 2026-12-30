@@ -66,17 +66,17 @@ class SimulatorDrawTest(unittest.TestCase):
 
     def test_sprite_replace_and_overlay(self):
         s = Sprite.from_bin(self.BE, True)
-        self.d.fill_rect(0, 0, 4, 2, 0x1234 & 0xFFFF)
+        self.d.fill_rect(0, 0, 4, 2, 0x1234)
         under = self.d.get_pixel(1, 1)
         self.d.draw_sprite(s, 1, 1, overlay=False)
         self.assertEqual((self.d.get_pixel(1, 1), self.d.get_pixel(2, 1)), (0xF800, 0xF81F))
-        self.d.fill_rect(0, 0, 4, 2, 0x1234 & 0xFFFF)
+        self.d.fill_rect(0, 0, 4, 2, 0x1234)
         self.d.draw_sprite(s, 1, 1, overlay=True)
         self.assertEqual((self.d.get_pixel(1, 1), self.d.get_pixel(2, 1)), (0xF800, under))
 
     def test_sprite_little_endian_and_clipping(self):
         s = Sprite.from_bin(self.LE, False)
-        self.d.fill_rect(0, 0, 4, 2, 0x1234 & 0xFFFF)
+        self.d.fill_rect(0, 0, 4, 2, 0x1234)
         under = self.d.get_pixel(1, 0)
         self.d.draw_sprite(s, 0, 0, overlay=True)
         self.assertEqual((self.d.get_pixel(0, 0), self.d.get_pixel(1, 0)), (0xF800, under))

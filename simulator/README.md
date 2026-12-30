@@ -27,7 +27,7 @@ Write an app the way `example_app.py` does: build a `Display`, draw each frame, 
 python3 simulator/luahost.py
 ```
 
-`luahost.py` runs `PicoFirmware/src/launcher/launcher.lua` through Lupa (Lua 5.4, the version the firmware uses). It provides the `canvas`, `input`, `touch`, `system` and `time` tables and `rgb565`, and loads themes with `require`. Arrow keys are the stick (both the direction buttons and `input.joy_x()` / `input.joy_y()`, which read +/-1.0 with no in-between values), Z or Enter is A, X is B, the mouse is the touchscreen (click to tap, drag to swipe).
+`luahost.py` runs `PicoFirmware/src/launcher/launcher.lua` through Lupa (Lua 5.4, the version the firmware uses). It provides the `canvas`, `input`, `touch`, `system` and `time` tables and `rgb565`, and loads themes with `require`. Arrow keys are the stick (both the direction buttons and `input.joy_x()` / `input.joy_y()`, which read +/-1.0 with no in-between values), Z or Enter is A, X is B, W connects or disconnects Wi-Fi (it starts disconnected, and `system.wifi()` follows it), the mouse is the touchscreen (click to tap, drag to swipe). `time.clock()` is this computer's local time.
 
 `canvas` calls check their arguments like the board's binding will: a coordinate must be a whole number, so `canvas.fill_rect(0.5, ...)` is an error here as well.
 
@@ -37,6 +37,6 @@ To try it without a window, give it scripted input and save the last frame:
 python3 simulator/luahost.py --script "5:left 20:down 30:right" --frames 60 --shot out.png
 ```
 
-Actions are `left right up down a b`, `tap=x,y` and `swipe=x0,y0,x1,y1`, each as `frame:action`.
+Actions are `left right up down a b`, `tap=x,y`, `swipe=x0,y0,x1,y1`, `wifi=1` or `wifi=0`, `clock=H,M` and `noclock` (shows `--:--`), each as `frame:action`.
 
 Not done yet: starting an app (`system.launch` reports a failure), reloading on save, and the real input and touch libraries (the keyboard and mouse classes in `luahost.py` are small stand-ins).

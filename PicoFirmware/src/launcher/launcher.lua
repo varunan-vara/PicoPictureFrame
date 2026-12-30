@@ -245,6 +245,7 @@ local function draw_card(app, pos)
 end
 
 local icons = {}                    -- sprites, loaded in init()
+local wifi_icons = {}               -- [true] connected, [false] not
 
 local function draw_icon(slot, color)
     canvas.draw_sprite_tinted(icons[slot], BTN_CX[slot] - ICON / 2, BTN_CY - ICON / 2, color)
@@ -280,6 +281,16 @@ local function draw_bar()
     draw_icon(3, theme.dim)
     canvas.fill_circle(BTN_CX[2], BTN_CY, BIG_R, theme.accent)
     draw_icon(2, theme.accent_ink)
+end
+
+-- Top right corner: the time, then the Wi-Fi icon. The time is "--:--" until the clock is set
+local function draw_status()
+    local x = W - ICON - 4
+    canvas.draw_sprite_tinted(wifi_icons[system.wifi() and true or false], x, 0, theme.dim)
+    local hour, minute = time.clock()
+    local text = hour and string.format("%02d:%02d", hour, minute) or "--:--"
+    local w, h = canvas.text_size(text, "inter16")
+    canvas.text(x - 4 - w, (ICON - h) // 2, text, 1, theme.dim, nil, "inter16")
 end
 
 local function draw_ring()
@@ -322,6 +333,7 @@ end
 function init()
     build_shadow()
     for slot, name in ipairs(BAR_ICONS) do icons[slot] = assets.load(name) end
+    wifi_icons[true], wifi_icons[false] = assets.load("wifi"), assets.load("wifi-off")
     apps = system.apps()
     -- The Debug app is the default only when there is nothing else
     index = #apps > 1 and 2 or 1
@@ -351,6 +363,7 @@ end
 
 function draw()
     canvas.fill_rect(0, 0, W, H, theme.background)
+    draw_status()
     draw_cards()
     draw_bar_shadow()
     draw_bar()

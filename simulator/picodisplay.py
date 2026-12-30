@@ -6,6 +6,7 @@ scaled up and letterboxed to keep the screen's 4:3 shape.
 """
 
 import re
+import struct
 from pathlib import Path
 
 import pygame
@@ -91,8 +92,7 @@ class Sprite:
         w, h = int.from_bytes(data[4:6], "little"), int.from_bytes(data[6:8], "little")
         if w == 0 or h == 0 or len(data) - 12 < w * h * 2:
             return None
-        order = "big" if big_endian else "little"
-        px = [int.from_bytes(data[12 + 2 * i:14 + 2 * i], order) for i in range(w * h)]
+        px = list(struct.unpack((">" if big_endian else "<") + f"{w * h}H", data[12:12 + w * h * 2]))
         return cls(w, h, data[8] == 1, int.from_bytes(data[10:12], "little"), px)
 
     @classmethod
@@ -298,16 +298,20 @@ class Display:
         rounding can differ from the C loop by one source pixel at the edges."""
         if dw <= 0 or dh <= 0:
             return
+        img = pygame.transform.scale(self._sprite_surface(sprite), (dw, dh))
+        if overlay and sprite.keyed:
+            img.set_colorkey(_expand(sprite.key))
+        self.canvas.blit(img, (x, y))
+
+    def _sprite_surface(self, sprite):
+        """The sprite as a pygame Surface, built once per sprite."""
         surf = self._surfaces.get(id(sprite))
         if surf is None or surf[0] is not sprite:
             img = pygame.Surface((sprite.w, sprite.h))
             for i, p in enumerate(sprite.px):
                 img.set_at((i % sprite.w, i // sprite.w), _expand(p))
             surf = self._surfaces[id(sprite)] = (sprite, img)   # keep sprite so its id stays unique
-        img = pygame.transform.scale(surf[1], (dw, dh))
-        if overlay and sprite.keyed:
-            img.set_colorkey(_expand(sprite.key))
-        self.canvas.blit(img, (x, y))
+        return surf[1]
 
     def text(self, x, y, s, scale, fg, bg=None, font="5x7"):
         """Text in the firmware's "5x7" (the default), "8" or "16" font, like canvas_text().
@@ -333,12 +337,11 @@ class Display:
         """Like canvas_draw_sprite(): top left at (x, y), clipped to the canvas.
         overlay=False replaces what is there, key colour included (backgrounds).
         overlay=True keeps what is there under key-coloured pixels (characters)."""
-        skip_key = overlay and sprite.keyed
-        for row in range(max(0, -y), min(sprite.h, self.h - y)):
-            for col in range(max(0, -x), min(sprite.w, self.w - x)):
-                p = sprite.px[row * sprite.w + col]
-                if not (skip_key and p == sprite.key):
-                    self.canvas.set_at((x + col, y + row), _expand(p))
+        img = self._sprite_surface(sprite)
+        if overlay and sprite.keyed:
+            img = img.copy()                       # the cached surface keeps its key pixels
+            img.set_colorkey(_expand(sprite.key))
+        self.canvas.blit(img, (x, y))              # blit clips to the canvas
 
     # Output --------------------------------------------------------------------------
 

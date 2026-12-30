@@ -5,3 +5,4 @@ PicoFirmware/.cache/
 __pycache__/
 *.code-workspace
 *.bin
+sdcard/

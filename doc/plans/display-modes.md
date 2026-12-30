@@ -92,6 +92,34 @@ If an app hangs or crashes, `quit()` is skipped, so a save that wasn't already m
 
 **Where the menu code lives.** The menu is Lua, like the launcher (rule in `lua.md`, section 1: C is only for low-level hardware interaction). The C engine only latches the Menu button, pauses the app and hands control to the menu script. The overlay has to run while the app's Lua state is suspended, so it can't be part of that state: it runs in its own small Lua state with its own heap budget, separate from the app's. The menu's draw and input calls use the same API as games.
 
+### Text entry overlay
+
+Typing text ([../spec/keyboard.md](../spec/keyboard.md)) is a second overlay in the same machinery. It reuses the pause, the menu canvas and the menu Lua state, so it adds no RAM and no new mode. An app asks for it with `system.text_entry{...}` (section 5). Because it is an engine overlay, an app in either mode can use it, **a half-res app never changes resolution to type**.
+
+**Two presentations**, chosen by the app with `mode`:
+
+| `mode` | What it covers | Allowed for | Canvas used |
+| --- | --- | --- | --- |
+| `"full"` (default) | The whole screen | Mode H and mode F apps | The 150 KB menu canvas, sent at scale 1 |
+| `"popup"` | The bottom half of the screen (320x120 panel pixels, y 120..239) | Mode F apps | The app's own canvas, bottom half |
+
+A `popup` request from a mode H app is shown as `full`. It is not an error, since the app cannot tell the difference except by the result arriving. A mode H canvas has no room for 28 px keys (see the spec, section 3.3).
+
+**Sequence (both modes of overlay)**
+1. `system.text_entry` only records the request. At the next frame boundary the engine pauses the app, exactly as for the menu: no `update()` or `draw()`, audio paused, game clock stopped, `time.ms()` excludes the time spent.
+2. It hands the request to the menu Lua state, which runs the keyboard.
+3. When the keyboard ends (done or cancelled), the engine closes it, flushes the touch queue, consumes the buttons that ended it, and calls the app's `on_text(text)` once, before the next `update()`. `text` is a string, or `nil` if cancelled.
+4. Resume is the same as for the menu: mode H sends the saved frame again at scale 2 with no redraw. Mode F calls `draw()` once. A `popup` leaves the top half of the app's last frame on screen and repaints only the bottom half from the keyboard, then `draw()` repaints everything on resume. The mode F rule (section 4, "Rule for mode F apps") is what makes this safe.
+
+**Rules**
+- **One at a time.** A request while the keyboard is open, or while the menu is open, returns `false` and is ignored. A request returns `true` when recorded.
+- **The Menu button cancels the keyboard** and does not open the menu. A second press opens it. One layer at a time keeps the "menu always wins" guarantee simple: the keyboard cannot trap the user.
+- **Standby cancels it.** If the device goes to standby with the keyboard open, the request ends as cancelled before `suspend()` runs, since the pause has already stopped the app.
+- **Apps cannot read the keys.** While the keyboard is open the app gets no input, so a password typed there is only handed over at the end, as `text`.
+- **Remote entry.** The engine's web server ([../spec/remote-text-entry.md](../spec/remote-text-entry.md)) is told about the open request, and the first answer from the keyboard or the page ends it. The app sees no difference.
+- **Menu state budget.** The keyboard and text field code live in the menu state, so its heap budget must include them (about 10 KB of Lua, to measure). The app's heap is not touched.
+- **Launcher.** The launcher is a mode F app and uses the same call (for example for Wi-Fi setup).
+
 ## 5 - What an app declares
 
 An app sets a global before `init()` runs, which the engine reads when it launches the app:
@@ -103,13 +131,27 @@ resolution = "half"   -- or "full". Default: "half"
 - `canvas.width` and `canvas.height` are 160x120 or 320x240 to match. Scripts must not hard-code the size.
 - Optional `quit()` hook, called before the app is closed from the global menu (section 4).
 - In mode F, `draw()` repaints everything (section 4).
+- Optional `on_request(name, args)` for an app's phone page, and `system.web(on)` to turn it on ([../spec/lua-app-package.md](../spec/lua-app-package.md), section 3). It is called between frames, and the engine answers 503 while the app is paused.
+- Optional `on_text(text)`, called with the result of a `system.text_entry` request, or `nil` if it was cancelled (section 4, "Text entry overlay"). An app that never asks for text needs no `on_text`.
+
+An app asks for text with:
+
+```lua
+local ok = system.text_entry{
+    title = "New item", max = 60,       -- max: 1..128 characters
+    charset = "text",                   -- "text", "digits" or "password"
+    exclude = "",                       -- characters the app cannot accept, for example "|"
+    text = "",                          -- starting text
+    mode = "full",                      -- or "popup": mode F apps only, shown as "full" otherwise
+}
+```
 
 ## 6 - Assets and touch
 
 - **Art is made per mode.** `scripts/resize_png_to_screen.py` defaults to 160x120, and `--size 320x240` gives full-res art. The PPF1 format already stores each image's own width and height. A half-res sprite shown in a mode F app would need an optional 2x scaled blit in the engine.
 - **`build_assets.py`** will need to know each app's mode, for example from the resolution it declares.
 - **Storage:** full-res art is 4x larger, which is fine for 4 MB of flash and the SD card, but loads from the SD card take longer.
-- **Touch:** the touch controller reports panel coordinates (320x240). In mode H the engine divides them by 2 so apps see canvas coordinates.
+- **Touch:** the touch controller reports panel coordinates (320x240). In mode H the engine divides them by 2 so apps see canvas coordinates. **Overlays (the menu and the keyboard) always get panel coordinates**, whatever the app's mode, since they draw at scale 1. The engine switches the touch scale when an overlay opens and back when it closes, and flushes the queue at both points, so a tap that started in one cannot finish in the other.
 
 ## 7 - Simulator
 
@@ -124,11 +166,13 @@ Each phase ends with a measurement.
 2. **Mode F present path.** Single canvas with `update()` overlapping the blit. Check: frame time is about draw plus blit, and nothing tears or glitches.
 3. **Global menu.** The engine-owned Menu button, pause and resume in both modes, the quit flow, and the instruction-count hook. Check: the menu opens from a script stuck in an infinite loop, and resume looks identical in both modes.
 4. **Assets and touch** per mode (section 6).
-5. **Simulator** support, including the mode F canvas wipe.
+5. **Text entry overlay** (section 4). Check: a mode H app and a mode F app each type a word with the stick and by touch, the app's frame is unchanged after (mode H), `on_text` arrives once with the right string and with `nil` on cancel, the Menu button cancels, and free RAM is the same before and after.
+6. **Simulator** support, including the mode F canvas wipe, panel-coordinate touch during overlays, and `system.text_entry`.
 
 ## 9 - Open decisions
 
 1. **"No buffer" reading.** I chose single buffer. The alternative is no framebuffer at all, drawing straight to the panel with a window set for each draw call. That needs almost no RAM, but it can't read pixels back, so transparency and overlays would have to be redrawn from the app's own state. Every draw call is a separate SPI transaction with a few setup bytes, which is slow for many small draws, and flicker and tearing are likelier. It suits a plain UI, not a game with a scrolling background. If that is what you meant, section 3 and the mode table change.
 2. **Menu entries.** Is Resume plus Main menu (quit) enough, or do you want Restart app as a separate entry?
 3. **Default mode** when an app doesn't declare one. I proposed half.
+5. **Popup while the app keeps running.** The popup pauses the app. Letting the app keep updating above the keyboard would need the app's canvas and the keyboard to share a frame, and the menu state to run beside a live app state. Left out.
 4. **Forced quit.** Section 4 now guarantees the overlay opens (hook, then watchdog). Still open: whether holding Menu for a couple of seconds should also skip the overlay and quit straight to the launcher, using the hold mode from `input-library.md`.

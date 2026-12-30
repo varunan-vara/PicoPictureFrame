@@ -178,7 +178,7 @@ Defaults are in bold.
 
 1. **Queue depth and age limit:** **16 slots, 500 ms**. Lower if stale taps feel wrong, higher for games that stall for long.
 2. **Long press:** **include `TOUCH_GESTURE_LONG_PRESS`.** It mirrors the hold timer on the buttons. Drop it if no game wants it, and `TOUCH_GESTURE_NONE`/`TAP` stay unchanged.
-3. **Coordinates in Lua:** **canvas space** (halved in half-resolution mode, as above). The alternative is always screen space, with a helper for games. The global menu uses screen space either way and sees touches before the game ([display-modes.md](display-modes.md), section 4).
+3. **Coordinates in Lua:** **canvas space** (halved in half-resolution mode, as above). The alternative is always screen space, with a helper for games. The global menu and the keyboard overlay use screen space either way and see touches before the game ([display-modes.md](display-modes.md), section 4). The engine flushes the queue when an overlay opens and closes.
 4. **Calibration:** **fixed constants first**, a calibration screen that saves to flash later. The alternative is a mandatory first-boot calibration.
 5. **Banded blit:** **do it in the same phase as touch**, since a touch read cannot happen during a blit otherwise. The alternative is to accept one read per frame and rely on the queue alone.
 6. **Stale-touch policy after a scene change:** **the game calls `touch_flush()`.** The engine could do it automatically on every `init()`. Decide with the first game that has transitions.

@@ -11,6 +11,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from build_assets import build_app  # noqa: E402
+from package_launcher import package  # noqa: E402
 from font_to_c import convert as font_convert, pack, render_glyph  # noqa: E402
 from convert_png_to_bin import COLOUR_KEY, convert, convert_folder, default_out_dir  # noqa: E402
 
@@ -148,3 +149,48 @@ class FontToCTest(unittest.TestCase):
         self.assertEqual(text.count("    { "), 95)
         self.assertIn("const GFXfont T14", text)
         self.assertGreater(size, 0)
+
+
+class PackageLauncherTest(unittest.TestCase):
+    def make_src(self, d, with_launcher=True):
+        src = Path(d) / "launcher"
+        (src / "themes").mkdir(parents=True)
+        (src / "assets").mkdir()
+        (src / "icons").mkdir()
+        if with_launcher:
+            (src / "launcher.lua").write_text("print('hi')\n")
+        (src / "themes" / "t.lua").write_text("return {}\n")
+        (src / "assets" / "power.bin").write_bytes(b"PPF1" + bytes(20))
+        (src / "icons" / "power.png").write_bytes(b"art, never shipped")
+        return src
+
+    def test_sum_matches_files_and_backup_is_identical(self):
+        import zlib
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "card"
+            folders = package(self.make_src(d), out)
+            self.assertEqual([f.name for f in folders], ["launcher", "launcher.bak"])
+            main, backup = folders
+            lines = [l for l in (main / "launcher.sum").read_text().splitlines() if not l.startswith("#")]
+            self.assertEqual([l.split()[2] for l in lines], ["assets/power.bin", "launcher.lua", "themes/t.lua"])
+            for line in lines:
+                crc, size, rel = line.split()
+                data = (main / rel).read_bytes()
+                self.assertEqual((int(crc, 16), int(size)), (zlib.crc32(data), len(data)))
+            self.assertFalse((main / "icons").exists())              # art stays off the card
+            for rel in ("launcher.sum", "launcher.lua", "themes/t.lua", "assets/power.bin"):
+                self.assertEqual((main / rel).read_bytes(), (backup / rel).read_bytes())
+
+    def test_rebuild_removes_stale_files_and_no_backup_option(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, out = self.make_src(d), Path(d) / "card"
+            (out / "system" / "launcher").mkdir(parents=True)
+            (out / "system" / "launcher" / "old.lua").write_text("stale")
+            folders = package(src, out, backup=False)
+            self.assertEqual(len(folders), 1)
+            self.assertFalse((folders[0] / "old.lua").exists())
+
+    def test_missing_launcher_lua_is_an_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit):
+                package(self.make_src(d, with_launcher=False), Path(d) / "card")

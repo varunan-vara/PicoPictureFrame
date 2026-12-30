@@ -13,6 +13,7 @@ apps/konpira/
   manifest.yaml      hand-written (section 2)
   main.lua           required
   *.lua              optional modules for require()
+  web/index.html     optional page for a phone browser (section 3), at most 8 KB
   art/*.png          source art, never shipped
   assets/*.bin       PPF1 images built by scripts/build_assets.py (gitignored)
 ```
@@ -23,6 +24,7 @@ Package and installed folder (`games/<id>/` on the card). The zip holds the same
 manifest.yaml        the source file plus a files: list
 main.lua
 *.lua
+web/index.html
 assets/*.bin
 ```
 
@@ -80,10 +82,14 @@ Optional:
 ```lua
 function quit() end        -- the user chose to leave the app
 function suspend() end     -- just before the device goes to standby
+function on_text(text) end -- the result of system.text_entry: a string, or nil if cancelled
+function on_request(name, args) end  -- a request from the app's web page: return status, body (see below)
 ```
 
 - The display resolution comes from `resolution` in the manifest. An app may also set the global `resolution = "half" | "full"` before `init()`; the manifest value wins if both are present.
 - The Menu button belongs to the engine and never reaches the app, so `BTN.MENU` is not exposed.
+- **Web page.** An app that wants a phone page puts it in `web/index.html` (plain HTML, at most 8 KB, no links to other hosts) and calls `system.web(true)`. While it is on, the engine keeps Wi-Fi up, serves that file at `/app/`, and passes each request to `/app/<name>` (a letters-and-digits name, at most 16 characters) to the app's `on_request(name, args)`. `args` is a table of strings from the query or form. The function returns a status number and a body string (at most 4 KB, JSON by convention). It is called between frames, never while the app is paused (menu, keyboard, standby): the engine answers 503 then. A missing `on_request`, or an error in it, gives 404 or 500. The engine turns the page off when the app ends. Limits, codes and escaping are in [remote-text-entry.md](remote-text-entry.md).
+- Text comes from the engine's keyboard, `system.text_entry{...}`, in any resolution. The app is paused while it is open and gets the result in `on_text` ([../plans/display-modes.md](../plans/display-modes.md), section 4). Apps do not draw their own keyboard.
 - The functions the app may call are the API in [../plans/lua.md](../plans/lua.md), section 5.
 
 ## 4 - Sandbox rules

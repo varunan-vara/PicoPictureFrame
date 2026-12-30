@@ -19,7 +19,7 @@ Background: the menu is Lua, never C ([../plans/lua.md](../plans/lua.md), sectio
 ## 2 - Boot and control flow
 
 1. The supervisor sets up the hardware, starts core 1, and creates a Lua state for the launcher.
-2. It loads the built-in `launcher.lua` and runs it with the same `init`, `update(dt)`, `draw` contract as any app.
+2. It loads `launcher.lua` from the SD card (`system/launcher/`, checked against its checksum list, with a backup copy as fallback, see [boot.md](boot.md)) and runs it with the same `init`, `update(dt)`, `draw` contract as any app. If the card or the launcher is missing or bad, the firmware shows a fault screen instead.
 3. The launcher asks the supervisor to start an app by id. The supervisor closes the launcher state, creates a fresh state for the app, and runs it.
 4. When the app ends, by leaving from the quick menu, by calling a quit function, or by an error, the supervisor closes its state and goes back to step 1.
 5. The Menu button during an app pauses it and runs `quickmenu.lua` in a separate small state. Resume continues the app. Main menu runs the app's `quit()` if it has one, then goes to step 1.
@@ -153,6 +153,8 @@ All new names are proposals. They follow the style of [../plans/lua.md](../plans
 | `system.last_error()` | launcher | Text of the error that ended the last app, or nothing. |
 | `settings.load()` and `settings.save(table)` | settings | Read and write the settings file (section 5.3). |
 | `time.ms()` | all | Already planned. |
+| `time.clock()` | launcher | Local hour and minute (0 to 23, 0 to 59), or nothing if the clock has not been set. The source of the time (network, or a setting) is not specified yet. |
+| `system.wifi()` | launcher | `true` when joined to a Wi-Fi network (home mode) with an address, otherwise `false`. |
 
 The menu states may use more than apps do. The sandbox rules in [lua-app-package.md](lua-app-package.md), section 4, still apply to the menu states, except that `system.*` and `settings.*` exist there and in no app.
 
@@ -173,6 +175,7 @@ The menu is developed in the pygame and Lupa simulator ([../plans/lua.md](../pla
 - **Quick menu:** Esc is the Menu button ([../plans/input-library.md](../plans/input-library.md), section 4), and opens `quickmenu.lua` over the running app as on the board.
 - **Input:** keyboard for the buttons and stick, mouse for touch ([../plans/touch-input.md](../plans/touch-input.md)).
 - **Settings file:** the simulator keeps it in a local folder, not in the repo.
+- **Hardware has stand-ins, not simulations** ([../plans/lua.md](../plans/lua.md), section 6): the radio, the SD card driver and the backlight are not simulated. `display.set_brightness` dims the window, and `system.*` calls for Wi-Fi and the hotspot answer from small scripted fakes.
 - **Not shown by the simulator:** speed, heap use, the Pico's fonts if they differ from the desktop's, and touch accuracy. Check those on the board.
 
 ## 9 - Not specified

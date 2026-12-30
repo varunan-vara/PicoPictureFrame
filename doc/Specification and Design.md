@@ -205,7 +205,7 @@ The firmware is the engine plus a launcher. `main.c` sets up the hardware, start
 
 Status: planned.
 
-- **Desktop:** the pygame simulator runs the same Lua scripts through Lupa, against Python versions of the engine functions. It has no speed or memory limits, so it shows whether a game works, not whether it is fast enough.
+- **Desktop:** the pygame simulator runs the same Lua scripts through Lupa, against Python versions of the engine functions. It has no speed or memory limits, so it shows whether a game works, not whether it is fast enough. It does not simulate hardware such as the Wi-Fi radio or the SD card driver; it gives the Lua side small stand-ins instead ([plans/lua.md](plans/lua.md), section 6).
 - **Conformance scripts:** small Lua scenes that print a checksum of the canvas. They are run in the simulator and on the Pico and the numbers compared, to catch the two engines drifting apart.
 - **Input:** replayed sample streams checked against expected outputs in both the C and Python implementations ([plans/input-library.md](plans/input-library.md)).
 - **On the device:** the benchmark prints fps and frame time over USB serial, and script errors are sent there with the file and line.

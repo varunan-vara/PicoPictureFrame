@@ -151,16 +151,20 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 **Plan:** [plans/multicore.md](plans/multicore.md) (sharing the SPI bus, section 6)
 
 **What:** Read and write files on the card, next to the screen on the same bus.
-- [ ] FAT file system driver on the shared SPI bus
+- [x] FAT file system driver on the shared SPI bus (FatFs plus `sd_spi.c`, written, not run on the board)
 - [ ] Load assets from `games/<name>/assets/`
 - [ ] Benchmark SD reads on the board: time a 38 KB (half-res) and a 150 KB (full-res) read, with the screen idle and while a blit is running, at the SPI speed the card allows. Decides whether backgrounds can be loaded per level, or must stay in RAM or flash
 - [ ] Save files that survive power-off
 
 ### Audio
-**Plan:** none yet. Related: [Specification and Design.md](<Specification and Design.md>) (section 3.1, GP7 PWM to the amplifier), [plans/multicore.md](plans/multicore.md) (section 4, where it runs)
+**Plan:** [spec/audio-assets.md](spec/audio-assets.md) (file format and converter). Related: [Specification and Design.md](<Specification and Design.md>) (section 3.1, GP7 PWM to the amplifier), [plans/multicore.md](plans/multicore.md) (section 4, where it runs)
 
 **What:** Play sounds and music for games.
-- [ ] Choose how sound is played (PWM or other)
+- [x] Draft the sound file format (`PSF1`) and the converter spec
+- [ ] `scripts/convert_audio.py` (needs `ffmpeg`), `sound/` folders in `build_assets.py`, and `tests/test_audio.py`
+- [ ] `read_snd()` and sound playback in the simulator (`pygame.mixer`)
+- [ ] `PSF1` loader in C with a host test
+- [ ] Choose how sound is played (PWM or other): the spec leans to PWM by DMA, 8 or 10 bit, to be tried on the board
 - [ ] `audio` functions for Lua
 - [ ] Add the audio library back to the build
 
@@ -182,19 +186,33 @@ To add an app, copy the Konpira section, rename it, and delete what doesn't appl
 - [ ] List the installed games and start one
 - [ ] Refuse a game whose `api` level is too high
 - [ ] Menu button always opens the global menu
+- [x] Boot firmware that finds the launcher on the SD card, checks it, runs it and shows a fault screen when it cannot (builds, host-tested where possible, NOT run on the board): [spec/boot.md](spec/boot.md), work list in section 7
 - [ ] Write the launcher, the global menu and the settings screens in Lua. C only latches the Menu button and hands over (rule in [plans/lua.md](plans/lua.md), section 1)
 - [ ] Give the menu its own small Lua state and heap budget, separate from the app's
 - [ ] One switch path for every way out of an app: `quit()` (with a time limit), close the state, stop audio, re-divide the pool, start the next app
 - [ ] Menu button always wins: check between frames, from the instruction-count hook, and with a watchdog as the last resort
 - [ ] Test with an app stuck in a Lua loop, and one stuck in a blocking C call
 
+### Logs
+**Plan:** [spec/logs-app.md](spec/logs-app.md)
+
+**What:** A log of faults, errors and events on the card, and an app that lists the entries and shows one in full.
+- [x] Quick spec
+- [ ] Log core in C, `log.*` Lua API, and the events from the spec's section 3
+- [ ] `logs.lua`: list, filter, detail view, touch
+- [ ] Launcher banner that points to the logs after an app error
+
 ### Wi-Fi and online
 **Plan:** none yet
 
 **What:** Photo upload, time and weather over the home network.
 - [ ] Wi-Fi library back in the build, and joining a home network
-- [ ] Access-point mode for first-time setup
+- [ ] Access-point mode for first-time setup, started by an app, with a connect screen and a QR code for the address ([spec/hotspot.md](spec/hotspot.md))
+- [ ] Web server and the text entry page, with a DHCP server copied from pico-examples ([spec/remote-text-entry.md](spec/remote-text-entry.md))
+- [ ] `system.web(on)`, `on_request(name, args)` and the app `web/index.html` rule ([spec/lua-app-package.md](spec/lua-app-package.md), section 3), with the 503-while-paused rule
+- [ ] Shared text-check vectors (`tests/textfield_vectors/`) run by both the C server and the Lua text field
 - [ ] Photo upload page and a safe write to the card
+- [ ] Import and export of Wi-Fi, settings and an app list through a `setup/` folder on the SD card, from the settings menu ([spec/sd-setup.md](spec/sd-setup.md))
 - [ ] Time from the internet and a weather screen
 - [ ] TLS and the redirect test on the board
 

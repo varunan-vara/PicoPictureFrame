@@ -37,6 +37,9 @@ pico_sdk_init()
 # command-line programs and the io, os, package and debug libraries a game has no use for)
 file(GLOB LUA_SOURCES ${CMAKE_CURRENT_LIST_DIR}/lib/lua/*.c)
 
+# FatFs R0.15 by ChaN, for the SD card (lib/fatfs, configured in ffconf.h)
+set(FATFS_SOURCES lib/fatfs/ff.c lib/fatfs/ffunicode.c lib/fatfs/ffsystem.c)
+
 # Turns a .lua file into a C array, so a script can be built into the firmware
 function(embed_lua src symbol out)
     file(READ ${src} hex HEX)
@@ -48,8 +51,15 @@ embed_lua(${CMAKE_CURRENT_LIST_DIR}/src/spike/bench.lua bench_lua ${CMAKE_CURREN
 
 # Add executable. Default name is the project name, version 0.1
 
+option(PFB_SPIKE "Build the C benchmark and Lua spike instead of the boot firmware" OFF)
+if(PFB_SPIKE)
+    set(ENTRY_SOURCES src/spike/spike_main.c src/spike/lua_spike.c ${CMAKE_CURRENT_BINARY_DIR}/bench_lua.c)
+else()
+    set(ENTRY_SOURCES src/main.c)
+endif()
+
 add_executable(PicoFirmware
-        src/main.c
+        ${ENTRY_SOURCES}
         src/display/display.c
         src/display/canvas.c
         src/display/sprite.c
@@ -66,12 +76,18 @@ add_executable(PicoFirmware
         src/input/touch_hw.c
         src/interface/lua_canvas.c
         src/interface/lua_input.c
-        src/spike/lua_spike.c
-        ${CMAKE_CURRENT_BINARY_DIR}/bench_lua.c
+        src/interface/lua_host.c
+        src/storage/sd_spi.c
+        src/storage/storage.c
+        src/boot/boot.c
+        src/boot/boot_verify.c
+        src/boot/crc32.c
+        src/boot/fault.c
+        src/boot/fault_screen.c
+        src/boot/supervisor.c
         ${LUA_SOURCES}
+        ${FATFS_SOURCES}
 )
-
-target_compile_definitions(PicoFirmware PRIVATE)
 
 pico_set_program_name(PicoFirmware "PicoFirmware")
 pico_set_program_version(PicoFirmware "0.1")
@@ -89,6 +105,7 @@ target_include_directories(PicoFirmware PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
         ${CMAKE_CURRENT_LIST_DIR}/include
         ${CMAKE_CURRENT_LIST_DIR}/lib/lua
+        ${CMAKE_CURRENT_LIST_DIR}/lib/fatfs
         ${CMAKE_CURRENT_LIST_DIR}/src
 )
 

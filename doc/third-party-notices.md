@@ -21,6 +21,14 @@ MIT licence, Copyright (C) 1994-2024 Lua.org, PUC-Rio. The licence text is at th
 Removed: `lua.c`, `luac.c`, `linit.c` and the io, os, package and debug libraries. Changed: one line in
 `luaconf.h`, `LUA_32BITS` is 1.
 
+## FatFs
+
+`PicoFirmware/lib/fatfs/` is FatFs R0.15 by ChaN (elm-chan.org/fsw/ff), ff15.zip, SHA-256
+`e0d76654d877e6c74be5ea3c395808794d495169514e98cbf6046168b8f4f070` as downloaded. BSD-style licence
+(1-clause for binary redistribution), `LICENSE.txt` is in the folder. Only `ffconf.h` is changed
+(long file names on, code page 437, no clock). The sample `diskio.c` is not used: `src/storage/sd_spi.c`
+is ours. The hash is not published by the author, so it records what was downloaded, not a verified value.
+
 ## Inter font
 
 `PicoFirmware/src/display/font/inter16.c` and `inter24.c` are 1-bit bitmaps rendered from Inter
